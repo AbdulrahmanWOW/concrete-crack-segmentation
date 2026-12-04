@@ -72,8 +72,11 @@ are in `experiments/ground_truth/flagged_full_resolution_review.jpg`.
 The notebook now uses the configured 1/4 working scale and treats intensities
 at or below the threshold as crack pixels, consistent with the baseline. Widths
 are working-scale pixel estimates from the reference centerline and mask boundary.
-The checked-in review artifacts summarize the original 1/8-scale audit. Re-run
-the notebook to regenerate the statistics and figures at the configured scale.
+The checked-in figures and tables were regenerated at 1/4 scale for the 20-pair
+development sample. The crack-pixel fraction is 0.87%–4.61% (median 1.16%), and
+the pooled histogram overlap is 0.367. Threshold 127 has the highest mean IoU
+(0.4607) among the five cutoffs in this sample. See the full 311-pair development
+study in [experiments/README.md](../experiments/README.md).
 
 Raw data
 is not committed and must be downloaded separately to reproduce the review.
