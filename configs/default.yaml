@@ -16,4 +16,4 @@ experiments:
   results_dir: experiments/results
 
 decision:
-  inspect_if_crack_area_percent_above: null   # set on the development set
+  inspect_if_crack_area_percent_above: 0.5   # below the smallest GT crack (0.86 %); check on dev

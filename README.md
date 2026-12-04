@@ -26,6 +26,15 @@ and false-alarm pixels, and unlike pixel accuracy it is not inflated by the larg
 background area. Because cracks are only a few pixels wide, IoU is harsh on one-pixel
 misalignment, so Dice/F1 is reported as a secondary metric.
 
+**Decision rule:** *inspect* if the predicted crack area is above **T = 0.5 %** of the
+image, otherwise *no action*. In the 20-image ground-truth sample
+(`experiments/ground_truth/sample_statistics.csv`) the smallest annotated crack covers
+0.86 % of the image (median 1.16 %), so T sits below every annotated crack: a missed crack
+is the more expensive error, so the threshold leans towards *inspect*. T is stored in
+`configs/default.yaml` and is checked on the development set once Pipeline C is measured.
+The dataset was built for segmentation and every sampled image contains a crack, so the
+false-alarm rate on crack-free surfaces cannot be measured here; this is a stated limitation.
+
 ## Input and output
 
 | | Description |
