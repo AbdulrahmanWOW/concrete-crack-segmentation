@@ -28,7 +28,9 @@ def test_otsu_matches_hand_work_and_opencv():
     assert otsu_threshold_numpy(gray) == 1
     for image in (gray, np.full((3, 3), 100, dtype=np.uint8),
                   np.random.default_rng(7).integers(0, 256, (31, 29), dtype=np.uint8)):
-        reference, expected = cv2.threshold(image, 0, 1, cv2.THRESH_BINARY_INV | cv2.THRESH_OTSU)
+        reference, expected = cv2.threshold(
+            image, 0, 1, cv2.THRESH_BINARY_INV | cv2.THRESH_OTSU
+        )
         assert otsu_threshold_numpy(image) == reference
         assert np.array_equal(segment(image, "otsu"), expected)
 
