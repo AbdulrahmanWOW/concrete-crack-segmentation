@@ -269,6 +269,7 @@ def run_smoothing_study(
                 time_s=elapsed,
                 split="dev",
                 metrics=metrics,
+                log_path=log_path,
             )
             rows.append({"method": method, "kernel_size": kernel_size, **metrics})
 

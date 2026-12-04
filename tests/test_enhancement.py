@@ -4,6 +4,7 @@ import cv2
 import numpy as np
 import pytest
 
+import src.enhancement as enhancement
 from src.enhancement import (
     enhance,
     gamma_transform,
@@ -15,6 +16,7 @@ from src.enhancement import (
     mean_smooth,
     median_smooth,
     negative,
+    run_smoothing_study,
 )
 
 
@@ -98,3 +100,31 @@ def test_dispatcher_rejects_unknown_methods_and_bad_inputs():
         enhance(image.astype(np.float32), "negative")
     with pytest.raises(ValueError, match="two-dimensional"):
         enhance(np.zeros((3, 3, 3), dtype=np.uint8), "negative")
+
+
+def test_smoothing_study_honours_custom_log_path(monkeypatch, tmp_path):
+    config_path = tmp_path / "config.yaml"
+    config_path.write_text(
+        "data:\n  working_scale: 0.25\n  splits_dir: data/splits\n"
+        "split:\n  seed: 42\n",
+        encoding="utf-8",
+    )
+    log_path = tmp_path / "custom-log.csv"
+    calls = []
+    image = np.array([[80, 120, 160], [100, 127, 140], [90, 110, 130]], dtype=np.uint8)
+    mask = np.array([[1, 1, 0], [1, 1, 0], [1, 1, 0]], dtype=np.uint8)
+    monkeypatch.setattr(enhancement, "SMOOTHING_METHODS", ("mean",))
+    monkeypatch.setattr(enhancement, "KERNEL_SIZES", (3,))
+    monkeypatch.setattr(enhancement, "read_split", lambda _: [("image", "mask")])
+    monkeypatch.setattr(enhancement, "load_image", lambda *_args, **_kwargs: image)
+    monkeypatch.setattr(enhancement, "load_mask", lambda *_args, **_kwargs: mask)
+    monkeypatch.setattr(enhancement, "log_run", lambda **kwargs: calls.append(kwargs))
+
+    run_smoothing_study(
+        config_path=config_path,
+        output_csv=tmp_path / "study.csv",
+        log_path=log_path,
+    )
+
+    assert len(calls) == 1
+    assert calls[0]["log_path"] == log_path
