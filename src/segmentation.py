@@ -64,7 +64,7 @@ def otsu_threshold_numpy(gray: np.ndarray) -> int:
     return int(np.flatnonzero(valid)[tied.argmax()])
 
 
-def _response(gray: np.ndarray, method: str) -> np.ndarray:
+def _response(gray: np.ndarray, method: str, *, ksize: int, sigma: float) -> np.ndarray:
     if method == "sobel":
         return sobel_magnitude_numpy(gray) / 4
     if method in {"roberts", "prewitt"}:
@@ -84,7 +84,7 @@ def _response(gray: np.ndarray, method: str) -> np.ndarray:
         return response / 6
     source = gray.astype(np.float32)
     if method == "log":
-        source = cv2.GaussianBlur(source, (5, 5), 1.0, borderType=_BORDER)
+        source = cv2.GaussianBlur(source, (ksize, ksize), sigma, borderType=_BORDER)
     return np.abs(cv2.Laplacian(source, cv2.CV_32F, ksize=1, borderType=_BORDER)) / 2
 
 
@@ -94,7 +94,11 @@ def segment(gray: np.ndarray, method: str, **params: float) -> np.ndarray:
     Global uses threshold=127 and selects intensities at or below it. Otsu
     estimates that cutoff from the image. Adaptive mean and Gaussian use an
     odd block_size (default 15) and subtract c (default 5) from the local level.
-    The detector methods select responses above threshold (default 20).
+    Detectors select responses above threshold (default 20). Responses are in
+    scaled grayscale contrast units: divide Sobel by 4, Prewitt by 3,
+    Laplacian/LoG by 2, and line masks by 6; Roberts is unscaled. A cutoff
+    of 40 therefore tests the scaled response rather than the raw kernel sum.
+    LoG accepts an odd Gaussian ksize (default 5) and sigma (default 1.0).
     """
     gray = _gray_uint8(gray)
     if method in {"adaptive_mean", "adaptive_gaussian"}:
@@ -114,9 +118,15 @@ def segment(gray: np.ndarray, method: str, **params: float) -> np.ndarray:
     if method not in {"global", "roberts", "prewitt", "sobel", "laplacian", "log", "line"}:
         raise ValueError(f"Unknown segmentation method: {method!r}")
     threshold = params.pop("threshold", 127 if method == "global" else 20)
+    ksize, sigma = 5, 1.0
+    if method == "log":
+        ksize = operator.index(params.pop("ksize", ksize))
+        sigma = params.pop("sigma", sigma)
+        if ksize < 3 or ksize % 2 == 0 or not np.isfinite(sigma) or sigma <= 0:
+            raise ValueError("LoG needs an odd ksize >= 3 and a positive finite sigma")
     if params or not np.isfinite(threshold) or threshold < 0:
         raise ValueError("Expected only a finite, nonnegative threshold")
     if method == "global":
         return (gray <= threshold).astype(np.uint8)
-    response = _response(gray, method)
+    response = _response(gray, method, ksize=ksize, sigma=sigma)
     return (response > threshold).astype(np.uint8)

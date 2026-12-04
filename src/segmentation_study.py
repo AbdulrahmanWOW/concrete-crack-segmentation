@@ -18,15 +18,22 @@ from src.metrics import iou
 from src.segmentation import segment
 
 
-_DETECTORS = ("roberts", "prewitt", "sobel", "laplacian", "log", "line")
+_DETECTOR_CUTOFFS = {
+    "roberts": (10, 20, 40, 60, 80),
+    "prewitt": (10, 20, 40, 60, 80),
+    "sobel": (10, 20, 40, 60, 80),
+    "laplacian": (10, 20, 40),
+    "log": (5, 10, 20, 40),
+    "line": (5, 10, 20, 40),
+}
 _SETTINGS = (
     [("detectors", method, {"threshold": cutoff})
-     for method in _DETECTORS for cutoff in (10, 20, 40)]
+     for method, cutoffs in _DETECTOR_CUTOFFS.items() for cutoff in cutoffs]
     + [("thresholds", "global", {"threshold": cutoff}) for cutoff in (96, 127, 160)]
     + [("thresholds", "otsu", {})]
     + [("thresholds", method, {"block_size": size, "c": c})
        for method in ("adaptive_mean", "adaptive_gaussian")
-       for size in (15, 31) for c in (5, 10)]
+       for size in (15, 31) for c in (5, 10, 15, 20)]
 )
 
 
@@ -37,7 +44,7 @@ def _write_csv(path: Path, rows: list[dict]) -> None:
         writer.writerows(rows)
 
 
-def run_study(config_path: Path, data_root: Path) -> list[dict]:
+def run_study(config_path: Path, data_root: Path, author: str | None = None) -> list[dict]:
     """Score and log every setting on dev, producing per-image and summary CSVs."""
     config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
     data = config["data"]
@@ -81,11 +88,11 @@ def run_study(config_path: Path, data_root: Path) -> list[dict]:
         }
         summary.append(row)
         log_run(
-            Path(experiments["log_file"]), author="nouramma", pipeline=row["study"],
-            stage="segmentation", method=row["method"],
-            parameters=f"scale={scale}; {row['parameters']}",
-            random_seed=config["split"]["seed"], processing_time_seconds=elapsed,
-            split="dev", metric_name="mean_iou", metric_value=row["mean_iou"],
+            pipeline=row["study"], stage="segmentation", method=row["method"],
+            params=f"scale={scale}; {row['parameters']}",
+            seed=config["split"]["seed"], time_s=elapsed, split="dev",
+            metrics={"mean_iou": row["mean_iou"]}, author=author,
+            log_path=Path(experiments["log_file"]),
         )
 
     summary.sort(key=lambda row: (row["study"], -row["mean_iou"]))
@@ -98,8 +105,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=Path("configs/default.yaml"))
     parser.add_argument("--data-root", type=Path, default=Path("."))
+    parser.add_argument("--author", help="Experiment author (defaults to the local username)")
     args = parser.parse_args()
-    for row in run_study(args.config, args.data_root):
+    for row in run_study(args.config, args.data_root, args.author):
         print(f"{row['study']} {row['method']} {row['parameters']}: {row['mean_iou']:.4f}")
 
 
