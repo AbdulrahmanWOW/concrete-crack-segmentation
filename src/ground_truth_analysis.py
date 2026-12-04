@@ -170,7 +170,9 @@ def intensity_samples(
     return image[mask.astype(bool)], image[~mask.astype(bool)]
 
 
-def summarize_sample(pairs: Sequence[Pair], scale: float = 0.25) -> list[dict[str, float | int | str]]:
+def summarize_sample(
+    pairs: Sequence[Pair], scale: float = 0.25,
+) -> list[dict[str, float | int | str]]:
     """Load and summarize all selected image/mask pairs."""
     rows = []
     for image_path, mask_path in pairs:
