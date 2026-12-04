@@ -1,9 +1,11 @@
 """Grayscale enhancement operations used by the segmentation experiments.
 
-Every public operation accepts a two-dimensional ``uint8`` image and returns one.
-Linear filters use ``BORDER_REFLECT_101`` (NumPy ``pad(mode='reflect')``) through
-the shared :func:`src.ops.conv2d`; median filtering deliberately uses OpenCV's
-replicate border, matching :func:`cv2.medianBlur`.
+Pipeline transforms accept a two-dimensional ``uint8`` image and return one.
+The sole exception is :func:`laplacian_numpy`, a signed ``float64`` reference used
+to compare the un-clipped NumPy response with ``cv2.Laplacian``. Linear filters use
+``BORDER_REFLECT_101`` (NumPy ``pad(mode='reflect')``) through shared
+:func:`src.ops.conv2d`; median filtering deliberately uses OpenCV's replicate
+border, matching :func:`cv2.medianBlur`.
 """
 
 from __future__ import annotations
@@ -287,12 +289,15 @@ def save_comparison_figure(
     *,
     config_path: str | Path = "configs/default.yaml",
     output_path: str | Path = "experiments/figures/enhancement_comparison_dev.png",
+    log_path: str | Path = "experiments/log.csv",
 ) -> Path:
     """Save dev histograms before/after on shadowed and low-contrast examples.
 
     The darkest development image is selected by its mean intensity.  The image with
     the smallest standard deviation is selected as a reproducible low-contrast case;
     gamma 0.7 targets shadows, while histogram equalization expands compressed tones.
+    Both dev-only visual comparisons are recorded with before/after intensity summary
+    metrics through :func:`src.evaluate.log_run`.
     """
     import matplotlib.pyplot as plt
 
@@ -314,8 +319,31 @@ def save_comparison_figure(
     figure, axes = plt.subplots(2, 3, figsize=(13, 8), constrained_layout=True)
     for row, (label, image_path, method, params) in enumerate(examples):
         before = load_image(image_path, scale=scale)
+        start = time.perf_counter()
         after = enhance(before, method, **params)
+        elapsed = time.perf_counter() - start
         stem = Path(image_path).name
+        log_run(
+            pipeline="Pipeline A",
+            stage="enhancement_comparison",
+            method=method,
+            params={
+                **params,
+                "example": label,
+                "image": stem,
+                "working_scale": scale,
+            },
+            seed=int(config["split"]["seed"]),
+            time_s=elapsed,
+            split="dev",
+            metrics={
+                "mean_intensity_before": float(before.mean()),
+                "mean_intensity_after": float(after.mean()),
+                "std_intensity_before": float(before.std()),
+                "std_intensity_after": float(after.std()),
+            },
+            log_path=log_path,
+        )
         axes[row, 0].imshow(before, cmap="gray", vmin=0, vmax=255)
         axes[row, 0].set_title(f"{label}: {stem} (before)")
         axes[row, 1].imshow(after, cmap="gray", vmin=0, vmax=255)

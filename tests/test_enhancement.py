@@ -17,6 +17,7 @@ from src.enhancement import (
     median_smooth,
     negative,
     run_smoothing_study,
+    save_comparison_figure,
 )
 
 
@@ -52,6 +53,7 @@ def test_laplacian_hand_worked_example_matches_opencv():
 
     actual = laplacian_numpy(image)
 
+    assert actual.dtype == np.float64
     assert actual[1, 1] == -40.0
     assert np.max(np.abs(actual - expected)) == 0.0
 
@@ -128,3 +130,39 @@ def test_smoothing_study_honours_custom_log_path(monkeypatch, tmp_path):
 
     assert len(calls) == 1
     assert calls[0]["log_path"] == log_path
+
+
+def test_comparison_figure_logs_each_dev_example(monkeypatch, tmp_path):
+    config_path = tmp_path / "config.yaml"
+    config_path.write_text(
+        "data:\n  working_scale: 0.25\n  splits_dir: data/splits\n"
+        "split:\n  seed: 42\n",
+        encoding="utf-8",
+    )
+    examples = {
+        "shadow.jpg": np.array([[10, 20], [10, 20]], dtype=np.uint8),
+        "low-contrast.jpg": np.array([[100, 101], [100, 101]], dtype=np.uint8),
+    }
+    calls = []
+    monkeypatch.setattr(
+        enhancement,
+        "read_split",
+        lambda _: [("shadow.jpg", "shadow-mask.png"), ("low-contrast.jpg", "low-mask.png")],
+    )
+    monkeypatch.setattr(
+        enhancement,
+        "load_image",
+        lambda image_path, **_kwargs: examples[str(image_path)],
+    )
+    monkeypatch.setattr(enhancement, "log_run", lambda **kwargs: calls.append(kwargs))
+
+    figure_path = save_comparison_figure(
+        config_path=config_path,
+        output_path=tmp_path / "comparison.png",
+        log_path=tmp_path / "comparison-log.csv",
+    )
+
+    assert figure_path.is_file()
+    assert {call["method"] for call in calls} == {"gamma", "histogram_equalization"}
+    assert all(call["split"] == "dev" for call in calls)
+    assert all(call["log_path"].name == "comparison-log.csv" for call in calls)

@@ -99,6 +99,12 @@ in the lowest-standard-deviation image. These are diagnostic alternatives, not b
 steps in one pipeline: equalization can amplify surface texture, so each choice is
 validated by downstream IoU rather than its visual contrast alone.
 
+Gamma 0.7 is a deliberately modest value below one: it lifts the shadow range while
+avoiding the more aggressive brightening and contrast compression caused by a much
+smaller exponent. Threshold 127 is held fixed as the existing global-threshold
+baseline, so the smoothing study changes only the enhancement step rather than
+retuning the segmentation decision for each filter.
+
 Each smoothing method was applied at the 1/4 working scale, followed by Pipeline A's
 fixed dark-pixel threshold (`gray <= 127`), on all 311 frozen development pairs. Mean
 and Gaussian filters use `BORDER_REFLECT_101`; OpenCV median filtering uses its
@@ -122,7 +128,7 @@ has the highest development mean IoU (0.4617), improving the threshold-only base
 (0.4493) without the boundary loss visible with larger kernels. The complete,
 machine-readable table is
 [`experiments/results/enhancement_kernel_study_dev.csv`](experiments/results/enhancement_kernel_study_dev.csv),
-and every experiment is recorded in `experiments/log.csv`.
+and every kernel study and visual comparison run is recorded in `experiments/log.csv`.
 
 ### Resolution and gray-level study (all 311 development images)
 
