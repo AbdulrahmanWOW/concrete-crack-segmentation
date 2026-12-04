@@ -633,3 +633,33 @@ fc6c9ea52d68,2026-11-27T18:36:29+00:00,HazemOraby,gray_levels,segmentation,16,gr
 94db10bed4cf,2026-11-27T18:36:29+00:00,HazemOraby,gray_levels,segmentation,16,gray_levels=16; threshold=127; dark pixels,42,0.5268609998747706,dev,psnr_db,29.31291177836833
 544a97e32d08,2026-11-27T18:36:29+00:00,HazemOraby,gray_levels,segmentation,4,gray_levels=4; threshold=127; dark pixels,42,0.6365017001517117,dev,iou,0.2514984649870864
 65d8b3cf87b4,2026-11-27T18:36:29+00:00,HazemOraby,gray_levels,segmentation,4,gray_levels=4; threshold=127; dark pixels,42,0.6365017001517117,dev,psnr_db,20.345998531099816
+46a70485ffee,2026-12-04T16:44:44+00:00,nouramma,detectors,segmentation,roberts,"scale=0.25; {""threshold"": 10}",42,2.9185276998614427,dev,mean_iou,0.05849242728911767
+c0fe1ad93a9a,2026-12-04T16:44:44+00:00,nouramma,detectors,segmentation,roberts,"scale=0.25; {""threshold"": 20}",42,2.8027168000116944,dev,mean_iou,0.1713795352401666
+d8dbdeed0bfb,2026-12-04T16:44:44+00:00,nouramma,detectors,segmentation,roberts,"scale=0.25; {""threshold"": 40}",42,2.803285700181732,dev,mean_iou,0.2976412938547786
+9cc900023cbe,2026-12-04T16:44:44+00:00,nouramma,detectors,segmentation,prewitt,"scale=0.25; {""threshold"": 10}",42,3.828953900228953,dev,mean_iou,0.07281034070501347
+665eae2b4002,2026-12-04T16:44:44+00:00,nouramma,detectors,segmentation,prewitt,"scale=0.25; {""threshold"": 20}",42,3.8155602001061197,dev,mean_iou,0.21795877614550196
+808a59c21378,2026-12-04T16:44:44+00:00,nouramma,detectors,segmentation,prewitt,"scale=0.25; {""threshold"": 40}",42,3.8165878000145312,dev,mean_iou,0.3668344243897389
+ce50491a41bc,2026-12-04T16:44:44+00:00,nouramma,detectors,segmentation,sobel,"scale=0.25; {""threshold"": 10}",42,6.640372500231024,dev,mean_iou,0.06828253690807735
+620d0ea2d837,2026-12-04T16:44:44+00:00,nouramma,detectors,segmentation,sobel,"scale=0.25; {""threshold"": 20}",42,6.636664400110021,dev,mean_iou,0.20420110328056149
+d8d0f59b845f,2026-12-04T16:44:44+00:00,nouramma,detectors,segmentation,sobel,"scale=0.25; {""threshold"": 40}",42,6.532174700289033,dev,mean_iou,0.35814841863594976
+30aee1dab734,2026-12-04T16:44:44+00:00,nouramma,detectors,segmentation,laplacian,"scale=0.25; {""threshold"": 10}",42,1.5827520997263491,dev,mean_iou,0.07580189519923136
+56ce652b5e68,2026-12-04T16:44:44+00:00,nouramma,detectors,segmentation,laplacian,"scale=0.25; {""threshold"": 20}",42,1.57613769985619,dev,mean_iou,0.166754553650925
+fa6c379ea2c9,2026-12-04T16:44:44+00:00,nouramma,detectors,segmentation,laplacian,"scale=0.25; {""threshold"": 40}",42,1.559428700391436,dev,mean_iou,0.1343744229555654
+eadf5fb7af5d,2026-12-04T16:44:44+00:00,nouramma,detectors,segmentation,log,"scale=0.25; {""threshold"": 10}",42,1.9774157001520507,dev,mean_iou,0.20655132133193452
+26df3a9b2d20,2026-12-04T16:44:44+00:00,nouramma,detectors,segmentation,log,"scale=0.25; {""threshold"": 20}",42,1.9621812999830581,dev,mean_iou,0.02493439438413062
+02dcd1293d2b,2026-12-04T16:44:44+00:00,nouramma,detectors,segmentation,log,"scale=0.25; {""threshold"": 40}",42,1.9757480999978725,dev,mean_iou,0.0
+4319b805c3f8,2026-12-04T16:44:44+00:00,nouramma,detectors,segmentation,line,"scale=0.25; {""threshold"": 10}",42,6.954421099711908,dev,mean_iou,0.19998408766563255
+ba7b67baa4b9,2026-12-04T16:44:44+00:00,nouramma,detectors,segmentation,line,"scale=0.25; {""threshold"": 20}",42,6.857029100036016,dev,mean_iou,0.18564563017170096
+9476cbc9c71c,2026-12-04T16:44:44+00:00,nouramma,detectors,segmentation,line,"scale=0.25; {""threshold"": 40}",42,6.939788099814905,dev,mean_iou,0.04666755974444468
+37d412a71547,2026-12-04T16:44:44+00:00,nouramma,thresholds,segmentation,global,"scale=0.25; {""threshold"": 96}",42,0.2276904997706879,dev,mean_iou,0.3741705163436506
+262db77ba7ae,2026-12-04T16:44:44+00:00,nouramma,thresholds,segmentation,global,"scale=0.25; {""threshold"": 127}",42,0.21737779973773286,dev,mean_iou,0.4493145446781063
+0deb17f3ee85,2026-12-04T16:44:44+00:00,nouramma,thresholds,segmentation,global,"scale=0.25; {""threshold"": 160}",42,0.21111759974155575,dev,mean_iou,0.1496561351039501
+b4dc2a8e876a,2026-12-04T16:44:44+00:00,nouramma,thresholds,segmentation,otsu,scale=0.25; {},42,1.205977300007362,dev,mean_iou,0.06050848277803911
+ce5d33f85115,2026-12-04T16:44:44+00:00,nouramma,thresholds,segmentation,adaptive_mean,"scale=0.25; {""block_size"": 15, ""c"": 5}",42,0.36207559969625436,dev,mean_iou,0.05370866601831273
+ea9f35b4cf36,2026-12-04T16:44:44+00:00,nouramma,thresholds,segmentation,adaptive_mean,"scale=0.25; {""block_size"": 15, ""c"": 10}",42,0.34468889998970553,dev,mean_iou,0.14422974875226424
+c3355c9cacc7,2026-12-04T16:44:44+00:00,nouramma,thresholds,segmentation,adaptive_mean,"scale=0.25; {""block_size"": 31, ""c"": 5}",42,0.4099390000628773,dev,mean_iou,0.05479583224734852
+d5a86fa1bf40,2026-12-04T16:44:44+00:00,nouramma,thresholds,segmentation,adaptive_mean,"scale=0.25; {""block_size"": 31, ""c"": 10}",42,0.40717089985264465,dev,mean_iou,0.14232550666463722
+ad56fea1a1dc,2026-12-04T16:44:44+00:00,nouramma,thresholds,segmentation,adaptive_gaussian,"scale=0.25; {""block_size"": 15, ""c"": 5}",42,0.9984305998950731,dev,mean_iou,0.058364085326627686
+55fc17a3a53f,2026-12-04T16:44:44+00:00,nouramma,thresholds,segmentation,adaptive_gaussian,"scale=0.25; {""block_size"": 15, ""c"": 10}",42,0.9879355000157375,dev,mean_iou,0.16060665100648389
+714953b9c0ce,2026-12-04T16:44:44+00:00,nouramma,thresholds,segmentation,adaptive_gaussian,"scale=0.25; {""block_size"": 31, ""c"": 5}",42,1.7916224997898098,dev,mean_iou,0.055581273141541786
+a58c702b4596,2026-12-04T16:44:44+00:00,nouramma,thresholds,segmentation,adaptive_gaussian,"scale=0.25; {""block_size"": 31, ""c"": 10}",42,1.8036767998710275,dev,mean_iou,0.15032112511011264
