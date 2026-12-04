@@ -96,7 +96,7 @@ def segment(gray: np.ndarray, method: str, **params: float) -> np.ndarray:
         c = params.pop("c", 5)
         if params or block_size < 3 or block_size % 2 == 0 or not np.isfinite(c):
             raise ValueError("Expected an odd block_size >= 3 and finite c")
-        local_method = (cv2.ADAPTIVE_THRESH_MEAN if method == "adaptive_mean"
+        local_method = (cv2.ADAPTIVE_THRESH_MEAN_C if method == "adaptive_mean"
                         else cv2.ADAPTIVE_THRESH_GAUSSIAN_C)
         return cv2.adaptiveThreshold(
             gray, 1, local_method, cv2.THRESH_BINARY_INV, block_size, c
