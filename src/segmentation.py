@@ -98,7 +98,9 @@ def segment(gray: np.ndarray, method: str, **params: float) -> np.ndarray:
             raise ValueError("Expected an odd block_size >= 3 and finite c")
         local_method = (cv2.ADAPTIVE_THRESH_MEAN if method == "adaptive_mean"
                         else cv2.ADAPTIVE_THRESH_GAUSSIAN_C)
-        return cv2.adaptiveThreshold(gray, 1, local_method, cv2.THRESH_BINARY_INV, block_size, c)
+        return cv2.adaptiveThreshold(
+            gray, 1, local_method, cv2.THRESH_BINARY_INV, block_size, c
+        )
     if method == "otsu":
         if params:
             raise ValueError("Otsu accepts no parameters")
