@@ -23,7 +23,7 @@ _DETECTOR_CUTOFFS = {
     "prewitt": (10, 20, 40, 60, 80),
     "sobel": (10, 20, 40, 60, 80),
     "laplacian": (10, 20, 40),
-    "log": (5, 10, 20, 40),
+    "log": (1, 2, 5, 10, 20, 40),
     "line": (5, 10, 20, 40),
 }
 _SETTINGS = (
@@ -33,7 +33,7 @@ _SETTINGS = (
     + [("thresholds", "otsu", {})]
     + [("thresholds", method, {"block_size": size, "c": c})
        for method in ("adaptive_mean", "adaptive_gaussian")
-       for size in (15, 31) for c in (5, 10, 15, 20)]
+       for size in (15, 31) for c in (5, 10, 15, 20, 25, 30, 40, 50)]
 )
 
 
