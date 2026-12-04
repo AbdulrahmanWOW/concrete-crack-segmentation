@@ -47,7 +47,7 @@ Of the 425 landscape-stored photos, 166 carry EXIF Orientation 6, which rotates
 them to 3024 x 4032 when displayed; their masks are stored in displayed
 orientation. Visual samples confirm that applying EXIF orientation aligns the
 image with its mask. `src.data.load_image` now uses OpenCV flags that honor EXIF
-orientation, and the review loader applies the same orientation through Pillow.
+orientation. The ground-truth review uses the same shared loader.
 
 ## Ground-truth review (Nour)
 
@@ -67,21 +67,13 @@ not labeled. Images `183`, `453`, and `562` have masks substantially wider than
 the visible crack along some sections or intersections; `453` and `562` show
 the clearest broad-label regions. These are recorded as annotation concerns;
 the source masks were not edited. Full-resolution views of the flagged pairs
-are in `experiments/ground_truth/flagged_full_resolution_review.png`.
+are in `experiments/ground_truth/flagged_full_resolution_review.jpg`.
 
-At the 1/8 working scale, crack-pixel fraction ranges from 0.86% to 4.62%
-(median 1.16%). The pooled crack/background intensity-histogram overlap is
-0.332. Mean IoU for global thresholds 64, 96, 127, 160, and 192 is 0.142,
-0.336, 0.483, 0.211, and 0.025 respectively; threshold 127 wins on 16 of 20
-images, but mean IoU is still only 0.483. The overlapping intensity classes
-and per-image variation explain why no single grayscale cutoff separates all
-cracks from textured or shadowed concrete. Keep global thresholding as a
-baseline; evaluate adaptive/local thresholds and use morphology conservatively
-so it does not erase thin branches or expand wide junction labels.
+The notebook now uses the configured 1/4 working scale and treats intensities
+at or below the threshold as crack pixels, consistent with the baseline. Widths
+are working-scale pixel estimates from the reference centerline and mask boundary.
+The checked-in review artifacts summarize the original 1/8-scale audit. Re-run
+the notebook to regenerate the statistics and figures at the configured scale.
 
-Approximate centerline widths at 1/8 scale have per-image medians from 2.0 to
-4.47 pixels. The largest local estimate is 46.04 pixels and is driven by the
-broad label regions noted above, so it should not be interpreted as a typical
-physical crack width. The notebook writes overlays, per-image statistics, the
-pooled histogram, and threshold IoUs under `experiments/ground_truth/`. Raw data
+Raw data
 is not committed and must be downloaded separately to reproduce the review.
