@@ -129,45 +129,31 @@ def append_experiment_log(
     log_path: Path,
     split_seed: int,
 ) -> None:
-    """Append measured development runs to the shared experiment log."""
-    fields = [
-        "run_id", "date", "author", "pipeline", "stage", "method",
-        "parameters", "random_seed", "processing_time_seconds", "split",
-        "metric_name", "metric_value",
-    ]
-    log_path.parent.mkdir(parents=True, exist_ok=True)
-    needs_header = not log_path.exists() or log_path.stat().st_size == 0
-    with log_path.open("a", newline="", encoding="utf-8") as stream:
-        writer = csv.DictWriter(stream, fieldnames=fields, extrasaction="ignore")
-        if needs_header:
-            writer.writeheader()
-        for record in records:
-            if record.get("image") == "__summary__":
-                continue
-            method = str(record.get("method", record.get("setting", "")))
-            if "log_metrics" in record:
-                metrics = list(record["log_metrics"])
-            else:
-                metrics = [("iou", record.get("iou", ""))]
-                if "psnr_db" in record:
-                    metrics.append(("psnr_db", record["psnr_db"]))
-            for metric_name, metric_value in metrics:
-                writer.writerow({
-                    "run_id": uuid.uuid4().hex[:12],
-                    "date": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-                    "author": "HazemOraby",
-                    "pipeline": record.get("study", "baseline"),
-                    "stage": "segmentation",
-                    "method": method,
-                    "parameters": record.get("parameters", ""),
-                    "random_seed": split_seed,
-                    "processing_time_seconds": record.get(
-                        "processing_time_seconds", ""
-                    ),
-                    "split": "dev",
-                    "metric_name": metric_name,
-                    "metric_value": metric_value,
-                })
+    """Append baseline and study metrics through the shared experiment logger."""
+    from src.evaluate import log_run
+
+    for record in records:
+        if record.get("image") == "__summary__":
+            continue
+        method = str(record.get("method", record.get("setting", "")))
+        if "log_metrics" in record:
+            metrics = dict(record["log_metrics"])
+        else:
+            metrics = {"iou": float(record["iou"])}
+            if "psnr_db" in record:
+                metrics["psnr_db"] = float(record["psnr_db"])
+        log_run(
+            pipeline=str(record.get("study", "baseline")),
+            stage="segmentation",
+            method=method,
+            params=str(record.get("parameters", "")),
+            seed=split_seed,
+            time_s=float(record.get("processing_time_seconds", 0.0)),
+            split="dev",
+            metrics=metrics,
+            author="HazemOraby",
+            log_path=log_path,
+        )
 
 
 def save_image_studies(
