@@ -35,8 +35,31 @@ From the repository root with the organized dataset available, run
 - Adaptive mean and Gaussian use 15- and 31-pixel neighborhoods at working
   scale. Offsets of 5 and 10 test weak and strong local darkening.
 
-For Pipeline A, select between global and Otsu using mean dev IoU. For Pipeline
-B, compare the highest-scoring adaptive and detector settings using the same
-metric. If scores are similar, favor adaptive thresholding or line masks
-because they predict crack regions directly. Confirm each choice after
-including the preceding pipeline stages.
+### Development results at quarter scale
+
+Each of the 30 settings was evaluated on the same 311 frozen development image/mask
+pairs. IoU is averaged per image. See [summary.csv](results/segmentation/summary.csv)
+and [per_image.csv](results/segmentation/per_image.csv) for all settings and scores.
+
+| Method | Best tested setting | Mean IoU |
+| --- | --- | ---: |
+| Global threshold | threshold 127 | 0.4493 |
+| Otsu | Per-image cutoff | 0.0605 |
+| Adaptive mean | block size 15, C = 10 | 0.1442 |
+| Adaptive Gaussian | block size 15, C = 10 | 0.1606 |
+| Roberts | threshold 40 | 0.2976 |
+| Prewitt | threshold 40 | 0.3668 |
+| Sobel | threshold 40 | 0.3581 |
+| Laplacian | threshold 20 | 0.1668 |
+| LoG | threshold 10 | 0.2066 |
+| Line masks | threshold 10 | 0.2000 |
+
+- **Pipeline A** uses the global threshold at 127 as its segmentation starting
+  point. It scored 0.4493 versus 0.0605 for Otsu in this comparison.
+- **Pipeline B** uses Prewitt at threshold 40 as its starting point. It led the
+  tested edge and adaptive methods, ahead of Sobel at 40 (0.3581) and the best
+  adaptive setting (Gaussian, block size 15 and C = 10, at 0.1606). Prewitt
+  highlights crack boundaries, so evaluate edge linking and region recovery
+  when integrating it with the other stages.
+
+These scores are for the standalone segmentation stage on the development split.
