@@ -70,14 +70,14 @@ def test_global_includes_cutoff_and_validates_input():
         segment(gray, "unknown")
 
 
-
 def test_log_accepts_gaussian_parameters():
     gray = np.full((15, 15), 210, dtype=np.uint8)
     gray[:, 7] = 30
     blurred = cv2.GaussianBlur(gray.astype(np.float32), (7, 7), 2.0,
                               borderType=cv2.BORDER_REFLECT_101)
     expected = np.abs(cv2.Laplacian(blurred, cv2.CV_32F, ksize=1)) / 2 > 10
-    np.testing.assert_array_equal(segment(gray, "log", ksize=7, sigma=2, threshold=10), expected)
+    actual = segment(gray, "log", ksize=7, sigma=2, threshold=10)
+    np.testing.assert_array_equal(actual, expected)
     assert not np.array_equal(segment(gray, "log", threshold=10), expected)
     with pytest.raises(ValueError, match="ksize"):
         segment(gray, "log", ksize=4)
