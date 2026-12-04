@@ -43,7 +43,11 @@ def sobel_magnitude_numpy(gray: np.ndarray) -> np.ndarray:
 
 
 def otsu_threshold_numpy(gray: np.ndarray) -> int:
-    """Return the Otsu cutoff on uint8 intensities; histogramming has no borders."""
+    """Return the lowest maximizing uint8 Otsu cutoff, with no border handling.
+
+    Treat scores that differ only by floating-point roundoff as ties. OpenCV
+    can choose another valid cutoff when the between-class variance is tied.
+    """
     gray = _gray_uint8(gray)
     histogram = np.bincount(gray.ravel(), minlength=256)
     lower_count = histogram.cumsum()
@@ -55,7 +59,9 @@ def otsu_threshold_numpy(gray: np.ndarray) -> int:
     difference = (lower_sum[valid] / lower_count[valid]
                   - (lower_sum[-1] - lower_sum[valid]) / upper_count[valid])
     variance = lower_count[valid].astype(float) * upper_count[valid] * difference**2
-    return int(np.flatnonzero(valid)[variance.argmax()])
+    tolerance = 8 * np.finfo(variance.dtype).eps
+    tied = np.isclose(variance, variance.max(), rtol=tolerance, atol=0)
+    return int(np.flatnonzero(valid)[tied.argmax()])
 
 
 def _response(gray: np.ndarray, method: str) -> np.ndarray:
