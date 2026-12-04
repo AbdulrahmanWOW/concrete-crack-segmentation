@@ -35,6 +35,16 @@ def test_otsu_matches_hand_work_and_opencv():
         assert np.array_equal(segment(image, "otsu"), expected)
 
 
+def test_otsu_selects_lowest_cutoff_when_scores_tie():
+    gray = np.array([[0, 1, 1, 2]], dtype=np.uint8)
+    # For t=0 and t=1 the class sizes are (1, 3) and (3, 1).
+    # Both mean differences are 4/3, so both scores are 3*(4/3)**2.
+    reference, _ = cv2.threshold(gray, 0, 1, cv2.THRESH_BINARY_INV | cv2.THRESH_OTSU)
+    assert reference in (0, 1)
+    assert otsu_threshold_numpy(gray) == 0
+    np.testing.assert_array_equal(segment(gray, "otsu"), [[1, 0, 0, 0]])
+
+
 @pytest.mark.parametrize("method", [
     "roberts", "prewitt", "sobel", "laplacian", "log", "line",
     "global", "otsu", "adaptive_mean", "adaptive_gaussian",
