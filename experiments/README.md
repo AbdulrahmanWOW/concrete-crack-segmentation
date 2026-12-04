@@ -31,7 +31,8 @@ From the repository root with the organized dataset available, run
   reflected borders.
 - Global cutoffs 96, 127, and 160 span strict to permissive dark-pixel
   classification around the existing 127 baseline. Otsu selects one cutoff
-  per image by maximizing between-class variance.
+  per image by maximizing between-class variance. Our NumPy implementation
+  chooses the lowest cutoff when scores tie within numerical roundoff.
 - Adaptive mean and Gaussian use 15- and 31-pixel neighborhoods at working
   scale. Offsets of 5 and 10 test weak and strong local darkening.
 
@@ -63,3 +64,5 @@ and [per_image.csv](results/segmentation/per_image.csv) for all settings and sco
   when integrating it with the other stages.
 
 These scores are for the standalone segmentation stage on the development split.
+Prewitt 40 was the highest tested cutoff, so the recommendation applies to the
+settings compared here.
