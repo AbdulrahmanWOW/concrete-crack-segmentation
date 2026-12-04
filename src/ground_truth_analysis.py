@@ -5,9 +5,11 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Sequence
 
+import cv2
 import numpy as np
-from PIL import Image, ImageOps
 from scipy.ndimage import distance_transform_edt
+
+from src.data import load_image, load_mask, read_split
 
 
 Pair = tuple[str, str]
@@ -22,20 +24,7 @@ def sample_pairs(
     """Select a reproducible sample from a split manifest."""
     if count < 1:
         raise ValueError("count must be positive")
-    root = Path(data_root)
-    pairs: list[Pair] = []
-    for line_number, line in enumerate(
-        Path(split_path).read_text(encoding="utf-8").splitlines(), 1
-    ):
-        if not line.strip() or line.lstrip().startswith("#"):
-            continue
-        fields = line.split("\t")
-        if len(fields) != 2:
-            raise ValueError(f"Expected two tab-separated paths on line {line_number}")
-        paths = [Path(field) for field in fields]
-        pairs.append(
-            tuple(str(path if path.is_absolute() else root / path) for path in paths)
-        )
+    pairs = read_split(split_path, data_root)
     if len(pairs) < count:
         raise ValueError(f"Need at least {count} development pairs; found {len(pairs)}")
     rng = np.random.default_rng(seed)
@@ -44,6 +33,7 @@ def sample_pairs(
 
 
 def _scaled_size(size: tuple[int, int], scale: float) -> tuple[int, int]:
+    """Scale a (width, height) pair, retaining at least one pixel per axis."""
     if scale <= 0:
         raise ValueError("Resize scale must be positive")
     return (max(1, round(size[0] * scale)), max(1, round(size[1] * scale)))
@@ -52,30 +42,27 @@ def _scaled_size(size: tuple[int, int], scale: float) -> tuple[int, int]:
 def pair_arrays(
     image_path: str | Path,
     mask_path: str | Path,
-    scale: float = 0.125,
+    scale: float = 0.25,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Load an EXIF-oriented grayscale photo and an aligned binary mask."""
-    with Image.open(image_path) as source:
-        oriented = ImageOps.exif_transpose(source).convert("L")
-        original_size = oriented.size
-        size = _scaled_size(oriented.size, scale)
-        image = np.asarray(oriented.resize(size, Image.Resampling.BOX))
-    with Image.open(mask_path) as source:
-        mask_image = source.convert("L")
-        if mask_image.size != original_size:
-            raise ValueError(
-                f"Image/mask source dimensions differ for {image_path}: "
-                f"{original_size} != {mask_image.size}"
-            )
-        mask = np.asarray(
-            mask_image.resize(size, Image.Resampling.NEAREST)
-        ) > 127
+    """Load a grayscale photo and aligned boolean mask using the shared loaders."""
+    image = load_image(image_path, scale=scale)
+    mask = load_mask(mask_path, scale=scale).astype(bool)
     if image.shape != mask.shape:
         raise ValueError(
-            f"Image/mask shape mismatch for {image_path}: "
-            f"{image.shape} != {mask.shape}"
+            f"Image/mask shape mismatch for {image_path}: {image.shape} != {mask.shape}"
         )
-    return image.astype(np.uint8, copy=False), mask
+    return image, mask
+
+
+def save_review_jpeg(path: Path, figure: np.ndarray, max_side: int = 1200) -> None:
+    """Write an RGB review figure as a compact JPEG while preserving its aspect ratio."""
+    height, width = figure.shape[:2]
+    scale = min(1.0, max_side / max(height, width))
+    size = _scaled_size((width, height), scale)
+    reduced = cv2.resize(figure, size, interpolation=cv2.INTER_AREA)
+    bgr = cv2.cvtColor(reduced, cv2.COLOR_RGB2BGR)
+    if not cv2.imwrite(str(path), bgr, [cv2.IMWRITE_JPEG_QUALITY, 88]):
+        raise OSError(f"Could not write review JPEG: {path}")
 
 
 def _thin(binary: np.ndarray) -> np.ndarray:
@@ -138,8 +125,10 @@ def crack_widths(mask: np.ndarray) -> np.ndarray:
         raise ValueError("mask must be a two-dimensional array")
     if not binary.any():
         return np.empty(0, dtype=np.float32)
-    distance = distance_transform_edt(binary)
-    return (2.0 * distance[_thin(binary)]).astype(np.float32)
+    # Distance is measured between pixel centers. Subtract one pixel from
+    # the diameter to place both boundaries halfway to background centers.
+    distance = distance_transform_edt(np.pad(binary, 1))[1:-1, 1:-1]
+    return (2.0 * distance[_thin(binary)] - 1.0).astype(np.float32)
 
 
 def pair_statistics(
@@ -181,20 +170,12 @@ def intensity_samples(
     return image[mask.astype(bool)], image[~mask.astype(bool)]
 
 
-def global_threshold_iou(image: np.ndarray, mask: np.ndarray, threshold: int) -> float:
-    """Score a dark-pixel global threshold against the reference mask."""
-    prediction = image < threshold
-    truth = mask.astype(bool)
-    union = np.logical_or(prediction, truth).sum()
-    if union == 0:
-        return 1.0
-    return float(np.logical_and(prediction, truth).sum() / union)
-
-
-def summarize_sample(pairs: Sequence[Pair]) -> list[dict[str, float | int | str]]:
+def summarize_sample(
+    pairs: Sequence[Pair], scale: float = 0.25,
+) -> list[dict[str, float | int | str]]:
     """Load and summarize all selected image/mask pairs."""
     rows = []
     for image_path, mask_path in pairs:
-        image, mask = pair_arrays(image_path, mask_path)
+        image, mask = pair_arrays(image_path, mask_path, scale=scale)
         rows.append(pair_statistics(image, mask, Path(image_path).name))
     return rows
