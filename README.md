@@ -26,6 +26,15 @@ and false-alarm pixels, and unlike pixel accuracy it is not inflated by the larg
 background area. Because cracks are only a few pixels wide, IoU is harsh on one-pixel
 misalignment, so Dice/F1 is reported as a secondary metric.
 
+**Decision rule:** *inspect* if the predicted crack area is above **T = 0.5 %** of the
+image, otherwise *no action*. In the 20-image ground-truth sample
+(`experiments/ground_truth/sample_statistics.csv`) the smallest annotated crack covers
+0.86 % of the image (median 1.16 %), so T sits below every annotated crack: a missed crack
+is the more expensive error, so the threshold leans towards *inspect*. T is stored in
+`configs/default.yaml` and is checked on the development set once Pipeline C is measured.
+The dataset was built for segmentation and every sampled image contains a crack, so the
+false-alarm rate on crack-free surfaces cannot be measured here; this is a stated limitation.
+
 ## Input and output
 
 | | Description |
@@ -55,27 +64,74 @@ Development-set results until the final evaluation. All numbers are reproducible
 
 | Pipeline | Mean IoU | Std | Mean Dice | Time / image |
 |---|---|---|---|---|
-| Trivial baseline (threshold 127) | 0.2629 | 0.2531 | 0.3524 | 0.0013 s |
-| Simple baseline (Otsu + 3×3 opening) | 0.0400 | 0.0997 | 0.0656 | 0.0026 s |
+| Trivial baseline (threshold 127) | 0.4493 | 0.1852 | 0.5933 | 0.0003 s |
+| Simple baseline (Otsu + 3×3 opening) | 0.0632 | 0.1354 | 0.0986 | 0.0012 s |
 | Pipeline A | – | – | – | – |
 | Pipeline B | – | – | – | – |
 | Pipeline C | – | – | – | – |
 
-Baselines use 311 development pairs at 1/4 scale. Trivial threshold IoU ranges
-from 0.0001 to 0.7991; Otsu plus opening ranges from 0.0012 to 0.7992. Per-image
-predicted crack area before and after opening is reported in
-`experiments/results/baseline_per_image.csv` to show whether errors come from
-thresholding or the morphology step.
+Baselines use 311 development pairs at 1/4 scale, with the image and its mask loaded at
+the same scale and never resized to fit each other. Trivial threshold IoU ranges from
+0.0141 to 0.8498; Otsu plus opening ranges from 0.0067 to 0.8278. Time / image is the
+thresholding step only, without loading. Per-image predicted crack area before and
+after opening is reported in `experiments/results/baseline_per_image.csv` to show
+whether errors come from thresholding or the morphology step.
+
+These numbers replace the first run (trivial 0.2629, Otsu 0.0400; both kept in
+`experiments/log.csv`). 109 of the 311 development photos are stored rotated and rely
+on their EXIF orientation tag; the first run ignored it and stretched those masks onto
+the rotated image, so their ground truth was misaligned. With the EXIF-correct loader all 445 pairs
+have matching image and mask shapes. The Otsu areas below did not change, because a
+rotation does not change the histogram.
 
 Otsu marks an average 43.8% of pixels as crack before opening and 38.7%
 afterward; 116 of 311 images exceed 50% before opening. This points to the
 threshold classifying large background regions as crack. Opening reduces the
 area but does not resolve the threshold error.
 
-The resolution study uses one development example, so the working scale remains
-1/4 until the study is repeated on the full development set. Gray-level variants
-are compared by PSNR against the 256-level image; threshold-127 IoU is unchanged
-by the current quantization levels and is not used to judge their image quality.
+### Resolution and gray-level study (all 311 development images)
+
+Each image is shrunk by the factor with area averaging, enlarged back with nearest
+neighbour, and scored at full resolution against the full-resolution mask. *Mask IoU*
+applies the same shrink-and-enlarge to the ground-truth mask (nearest neighbour, as
+`load_mask` does) and compares it with the original mask: it measures how much crack
+geometry the scale alone destroys, whatever method runs afterwards.
+
+| Scale | Pixels | Threshold-127 IoU (mean ± std) | Mask IoU (mean) | Mask IoU (worst) |
+|---|---|---|---|---|
+| 1/1 | 4032 × 3024 | 0.4398 ± 0.1858 | 1.0000 | 1.0000 |
+| 1/2 | 2016 × 1512 | 0.4443 ± 0.1861 | 0.9532 | 0.8915 |
+| 1/4 | 1008 × 756 | 0.4521 ± 0.1870 | 0.8738 | 0.7299 |
+| 1/8 | 504 × 378 | 0.4538 ± 0.1880 | 0.7451 | 0.5115 |
+
+**Decision: keep the 1/4 working scale.** Threshold IoU does not drop as the scale
+shrinks (area averaging smooths the surface texture), so it gives no reason to work at
+full size. The mask shows the cost: at 1/4 the crack shape keeps a mean IoU of 0.87
+with the full-resolution mask (worst image 0.73), while at 1/8 it falls to 0.75 (worst
+0.51) as thin cracks break up. 1/4 is therefore the lowest scale at which the task is
+still possible, and it has 16 times fewer pixels than the original, which keeps every
+neighbourhood filter fast enough for the 10-minute test-set limit. (The 1/1 IoU here,
+0.4398, differs from the baseline table, 0.4493, because the baselines are scored at
+1/4 against the 1/4 mask.)
+
+| Gray levels | PSNR vs 256 levels (mean, dB) | Threshold-127 IoU |
+|---|---|---|
+| 256 | ∞ | 0.4398 |
+| 64 | 42.69 | 0.4398 |
+| 16 | 29.23 | 0.4398 |
+| 4 | 16.61 | 0.4398 |
+
+Threshold-127 IoU is identical at every level: quantization floors each pixel to a bin
+of width 256 / levels, and 128 is a bin edge for all four counts, so exactly the same
+pixels stay at or below 127. Image quality is therefore judged by PSNR. 16 levels still
+keep about 29 dB; 4 levels fall to 16.6 dB with visible banding that would create false
+edges for the gradient and Laplacian stages. The pipeline keeps all 256 levels, since
+8-bit input costs nothing extra.
+
+Per-image and summary values are in
+`experiments/results/resolution_gray_level_dev_per_image.csv` and
+`experiments/results/resolution_gray_level_dev_summary.csv`. The one-image figure is
+`experiments/results/image_study/study_comparison.jpg`.
 
 ## Setup
 
@@ -95,8 +151,9 @@ pytest                                              # unit tests
 flake8 src tests app                                # style check (max 95 chars)
 python -m data.download --images path/to/rgb --masks path/to/BW --output data/raw
 python -m src.data --images data/raw/images --masks data/raw/masks
-python -m src.baselines --study-only                 # one-image resolution/gray study
-python -m src.baselines --scale 0.25                 # baselines on dev set
+python -m src.baselines --study-only                 # resolution/gray study, all dev images
+python -m src.baselines --skip-dev-study             # baselines on dev set (1/4 scale)
+python -m src.baselines                              # both (the dev study takes ~7 min)
 python -m src.evaluate --config configs/final.yaml --split test   # (planned) final test metrics
 python -m src.run_pipeline path/to/image.jpg        # (planned) full pipeline on one image
 python app/app.py                                   # (planned) demo
@@ -108,7 +165,7 @@ python app/app.py                                   # (planned) demo
 ├── configs/        one file per pipeline configuration
 ├── data/           download instructions, fixed split files (no raw data)
 ├── notebooks/      01_image_analysis.ipynb, 02_results.ipynb (import from src/)
-├── src/            data, metrics, enhancement, restoration, frequency, segmentation,
+├── src/            data, metrics, ops, enhancement, restoration, frequency, segmentation,
 │                   morphology, pipeline, evaluate, run_pipeline
 ├── tests/          unit tests (run by CI on every pull request)
 ├── experiments/    experiment log (CSV) and saved figures
@@ -122,9 +179,9 @@ python app/app.py                                   # (planned) demo
 |---|---|---|---|
 | Abdulrahman Alseady | @AbdulrahmanWOW | Tech Lead | Problem formulation, repository, integration, code review, final pipeline |
 | Hazem Oraby | [@HazemOraby](https://github.com/HazemOraby) | Data and Baseline Engineer | Loading, split, ground truth, degradation, metrics, baselines |
-| Fares | | Enhancement Engineer | Histograms, point transforms, equalisation, smoothing, sharpening |
+| Fares | [@Fares-Abdullatif](https://github.com/Fares-Abdullatif) | Enhancement Engineer | Histograms, point transforms, equalisation, smoothing, sharpening |
 | Fatma | | Restoration and Frequency Engineer | Noise models, restoration filters, DFT and frequency filters |
-| Nour | | Segmentation Engineer | Edge, point and line detection, thresholding, Hough transform |
+| Nour Eldeen Mohamed | [@nouramma](https://github.com/nouramma) | Segmentation Engineer | Edge, point and line detection, thresholding, Hough transform |
 | Rahma | | Morphology and Evaluation Engineer | Morphology, measurement, test evaluation, failure analysis, demo |
 
 Each member adds their GitHub username to this table in their first pull request.

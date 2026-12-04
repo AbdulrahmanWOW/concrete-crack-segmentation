@@ -115,6 +115,96 @@ def load_mask(
     return np.ascontiguousarray((mask > 127).astype(np.uint8))
 
 
+# ITU-R BT.601 luma weights (Y = 0.299 R + 0.587 G + 0.114 B), the ones cv2.cvtColor
+# uses. For uint8 input OpenCV works in 15-bit fixed point: each weight times 2^15,
+# rounded so the three add up to exactly 2^15 = 32768 (a white pixel stays 255).
+_GRAY_SHIFT = 15
+_GRAY_WEIGHTS_FIXED = (3735, 19235, 9798)  # B, G, R
+_GRAY_WEIGHTS_FLOAT = (0.114, 0.587, 0.299)  # B, G, R
+
+
+def bgr_to_gray(image: np.ndarray) -> np.ndarray:
+    """Convert a BGR image to gray with the BT.601 weights, in NumPy.
+
+    ``Y = 0.299 R + 0.587 G + 0.114 B``. Equal to ``cv2.cvtColor(image,
+    cv2.COLOR_BGR2GRAY)``: for ``uint8`` input bit for bit, because it uses OpenCV's
+    15-bit fixed-point weights ``(3735 B + 19235 G + 9798 R + 2^14) >> 15``, where adding
+    ``2^14`` (half of ``2^15``) before the shift rounds to the nearest integer; for
+    floating-point input up to rounding error.
+
+    Args:
+        image: ``H x W x 3`` array in OpenCV's B, G, R channel order, ``uint8`` 0-255 or
+            float32/float64 in any range. A pixel-wise operation, so there is no border.
+
+    Returns:
+        ``H x W`` array with the input dtype: ``uint8`` 0-255, or float with the input's
+        range.
+    """
+    array = np.asarray(image)
+    if array.ndim != 3 or array.shape[2] != 3:
+        raise ValueError(f"Expected an H x W x 3 BGR image, got shape {array.shape}")
+    if array.dtype == np.uint8:
+        channels = array.astype(np.int32)
+        blue, green, red = (channels[..., index] for index in range(3))
+        weight_b, weight_g, weight_r = _GRAY_WEIGHTS_FIXED
+        total = weight_b * blue + weight_g * green + weight_r * red
+        rounded = (total + (1 << (_GRAY_SHIFT - 1))) >> _GRAY_SHIFT
+        return rounded.astype(np.uint8)
+    if np.issubdtype(array.dtype, np.floating):
+        weight_b, weight_g, weight_r = _GRAY_WEIGHTS_FLOAT
+        gray = (weight_b * array[..., 0] + weight_g * array[..., 1]
+                + weight_r * array[..., 2])
+        return gray.astype(array.dtype)
+    raise TypeError(f"Expected uint8 or floating-point input, got {array.dtype}")
+
+
+def area_downscale(image: np.ndarray, factor: int) -> np.ndarray:
+    """Shrink a gray image by an integer factor by averaging ``factor x factor`` blocks.
+
+    Each output pixel is the mean of one non-overlapping ``factor x factor`` block, which
+    is what ``cv2.resize(..., interpolation=cv2.INTER_AREA)`` computes for an integer
+    factor. Averaging keeps the mean gray level and acts as a box low-pass filter before
+    sampling, so it aliases less than taking every ``factor``-th pixel. When a side is
+    not a multiple of ``factor`` the last ``side % factor`` rows or columns are dropped
+    (no padding, so no border mode), and the result equals ``cv2.resize`` on the cropped
+    image.
+
+    Args:
+        image: 2-D gray image, ``uint8`` 0-255 or floating point.
+        factor: integer reduction factor, at least 1.
+
+    Returns:
+        Array of shape ``(H // factor, W // factor)``. ``uint8`` input gives ``uint8``
+        0-255, rounded half up as OpenCV does (``floor(mean + 0.5)``); floating-point
+        input keeps its dtype and is not rounded.
+    """
+    array = np.asarray(image)
+    if array.ndim != 2:
+        raise ValueError(f"Expected a 2-D gray image, got shape {array.shape}")
+    if int(factor) != factor or factor < 1:
+        raise ValueError(f"factor must be a positive integer, got {factor}")
+    factor = int(factor)
+    height, width = array.shape[0] // factor, array.shape[1] // factor
+    if height == 0 or width == 0:
+        raise ValueError(f"factor {factor} is larger than the image {array.shape}")
+    cropped = array[:height * factor, :width * factor]
+    # Split each axis into (blocks, factor) and average over the two factor axes.
+    blocks = cropped.reshape(height, factor, width, factor)
+    if array.dtype == np.uint8:
+        sums = blocks.sum(axis=(1, 3), dtype=np.int64)
+        area = factor * factor
+        quotient, remainder = np.divmod(sums, area)
+        exact_half = 2 * remainder == area
+        if factor == 2:
+            round_up = (2 * remainder > area) | exact_half
+        else:
+            round_up = (2 * remainder > area) | (exact_half & (quotient % 2 == 1))
+        return (quotient + round_up).astype(np.uint8)
+    if np.issubdtype(array.dtype, np.floating):
+        return blocks.mean(axis=(1, 3), dtype=np.float64).astype(array.dtype)
+    raise TypeError(f"Expected uint8 or floating-point input, got {array.dtype}")
+
+
 def _normalised_stem(path: Path) -> str:
     """Normalize common ground-truth suffixes before image-mask matching."""
     stem = path.stem.casefold()
