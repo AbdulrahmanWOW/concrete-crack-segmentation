@@ -117,7 +117,7 @@ python app/app.py                                   # (planned) demo
 ├── configs/        one file per pipeline configuration
 ├── data/           download instructions, fixed split files (no raw data)
 ├── notebooks/      01_image_analysis.ipynb, 02_results.ipynb (import from src/)
-├── src/            data, metrics, enhancement, restoration, frequency, segmentation,
+├── src/            data, metrics, ops, enhancement, restoration, frequency, segmentation,
 │                   morphology, pipeline, evaluate, run_pipeline
 ├── tests/          unit tests (run by CI on every pull request)
 ├── experiments/    experiment log (CSV) and saved figures
