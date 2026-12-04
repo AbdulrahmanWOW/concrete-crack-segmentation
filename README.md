@@ -89,6 +89,41 @@ afterward; 116 of 311 images exceed 50% before opening. This points to the
 threshold classifying large background regions as crack. Opening reduces the
 area but does not resolve the threshold error.
 
+### Enhancement study (development split only)
+
+The before/after histograms in
+[`experiments/figures/enhancement_comparison_dev.png`](experiments/figures/enhancement_comparison_dev.png)
+show two targeted corrections: gamma 0.7 brightens the darkest development image
+to reveal shadow detail, while histogram equalization spreads the compressed tones
+in the lowest-standard-deviation image. These are diagnostic alternatives, not both
+steps in one pipeline: equalization can amplify surface texture, so each choice is
+validated by downstream IoU rather than its visual contrast alone.
+
+Each smoothing method was applied at the 1/4 working scale, followed by Pipeline A's
+fixed dark-pixel threshold (`gray <= 127`), on all 311 frozen development pairs. Mean
+and Gaussian filters use `BORDER_REFLECT_101`; OpenCV median filtering uses its
+replicate border. The 3×3, 5×5 and 7×7 sizes are deliberately small because cracks
+are thin: wider kernels reduce texture but also blur crack boundaries.
+
+| Filter | Kernel | Mean IoU | Mean Dice |
+|---|---:|---:|---:|
+| Gaussian | 3×3 | **0.4617** | **0.6034** |
+| Mean | 3×3 | 0.4604 | 0.6014 |
+| Gaussian | 5×5 | 0.4559 | 0.5965 |
+| Median | 3×3 | 0.4539 | 0.5958 |
+| Gaussian | 7×7 | 0.4430 | 0.5830 |
+| Mean | 5×5 | 0.4344 | 0.5738 |
+| Median | 5×5 | 0.4208 | 0.5606 |
+| Mean | 7×7 | 0.3836 | 0.5207 |
+| Median | 7×7 | 0.3540 | 0.4870 |
+
+**Pipeline A recommendation: use Gaussian 3×3 before threshold 127**, because it
+has the highest development mean IoU (0.4617), improving the threshold-only baseline
+(0.4493) without the boundary loss visible with larger kernels. The complete,
+machine-readable table is
+[`experiments/results/enhancement_kernel_study_dev.csv`](experiments/results/enhancement_kernel_study_dev.csv),
+and every experiment is recorded in `experiments/log.csv`.
+
 ### Resolution and gray-level study (all 311 development images)
 
 Each image is shrunk by the factor with area averaging, enlarged back with nearest
@@ -154,6 +189,7 @@ python -m src.data --images data/raw/images --masks data/raw/masks
 python -m src.baselines --study-only                 # resolution/gray study, all dev images
 python -m src.baselines --skip-dev-study             # baselines on dev set (1/4 scale)
 python -m src.baselines                              # both (the dev study takes ~7 min)
+python -m src.enhancement --comparison --study-dev   # enhancement figure + logged dev study
 python -m src.evaluate --config configs/final.yaml --split test   # (planned) final test metrics
 python -m src.run_pipeline path/to/image.jpg        # (planned) full pipeline on one image
 python app/app.py                                   # (planned) demo
