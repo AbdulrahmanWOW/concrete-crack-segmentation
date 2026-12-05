@@ -44,6 +44,17 @@ def test_histogram_equalization_numpy_matches_opencv_on_general_image():
     assert difference.max() == 0
 
 
+def test_histogram_equalization_matches_opencv_at_half_integer_boundary():
+    # CDFmin=1 and denominator=14: level 1 maps to 7*255/14 = 127.5.
+    # OpenCV truncates this half-integer to 127, not NumPy's bankers-rounded 128.
+    image = np.array([0] + [1] * 7 + [2] * 7, dtype=np.uint8).reshape(3, 5)
+
+    actual = histogram_equalize_numpy(image)
+
+    assert actual[0, 1] == 127
+    assert np.array_equal(actual, cv2.equalizeHist(image))
+
+
 def test_laplacian_hand_worked_example_matches_opencv():
     # At the centre: north + west - 4*centre + east + south = 0+0-4*10+0+0 = -40.
     image = np.array([[0, 0, 0], [0, 10, 0], [0, 0, 0]], dtype=np.uint8)
@@ -102,6 +113,19 @@ def test_dispatcher_rejects_unknown_methods_and_bad_inputs():
         enhance(image.astype(np.float32), "negative")
     with pytest.raises(ValueError, match="two-dimensional"):
         enhance(np.zeros((3, 3, 3), dtype=np.uint8), "negative")
+
+
+@pytest.mark.parametrize("invalid", [np.nan, np.inf, -np.inf])
+def test_enhancement_rejects_nonfinite_parameters(invalid):
+    image = np.full((3, 3), 127, dtype=np.uint8)
+    with pytest.raises(ValueError, match="finite"):
+        gamma_transform(image, gamma=invalid)
+    with pytest.raises(ValueError, match="finite"):
+        gaussian_smooth(image, sigma=invalid)
+    with pytest.raises(ValueError, match="finite"):
+        laplacian_sharpen(image, amount=invalid)
+    with pytest.raises(ValueError, match="finite"):
+        gradient_sharpen(image, amount=invalid)
 
 
 def test_smoothing_study_honours_custom_log_path(monkeypatch, tmp_path):

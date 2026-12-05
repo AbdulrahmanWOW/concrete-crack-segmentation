@@ -57,6 +57,28 @@ def _odd_kernel_size(kernel_size: int) -> int:
     return int(kernel_size)
 
 
+def _positive_finite(value: float, name: str) -> float:
+    """Return a finite positive scalar or raise a clear parameter error."""
+    try:
+        scalar = float(value)
+    except (TypeError, ValueError) as error:
+        raise ValueError(f"{name} must be a finite positive number.") from error
+    if not np.isfinite(scalar) or scalar <= 0:
+        raise ValueError(f"{name} must be a finite positive number.")
+    return scalar
+
+
+def _nonnegative_finite(value: float, name: str) -> float:
+    """Return a finite non-negative scalar or raise a clear parameter error."""
+    try:
+        scalar = float(value)
+    except (TypeError, ValueError) as error:
+        raise ValueError(f"{name} must be a finite non-negative number.") from error
+    if not np.isfinite(scalar) or scalar < 0:
+        raise ValueError(f"{name} must be a finite non-negative number.")
+    return scalar
+
+
 def negative(gray: np.ndarray) -> np.ndarray:
     """Invert intensities: dark cracks become bright, and vice versa."""
     return 255 - _gray_uint8(gray)
@@ -70,10 +92,9 @@ def log_transform(gray: np.ndarray) -> np.ndarray:
 
 def gamma_transform(gray: np.ndarray, gamma: float = 1.0) -> np.ndarray:
     """Apply power-law mapping; gamma below one brightens shadowed images."""
-    if gamma <= 0:
-        raise ValueError("gamma must be positive.")
+    gamma_value = _positive_finite(gamma, "gamma")
     image = _gray_uint8(gray).astype(np.float64) / 255.0
-    return _uint8(255.0 * np.power(image, gamma))
+    return _uint8(255.0 * np.power(image, gamma_value))
 
 
 def contrast_stretch(
@@ -106,7 +127,10 @@ def histogram_equalize_numpy(gray: np.ndarray) -> np.ndarray:
     if present.size == 0 or present[0] == image.size:
         return image.copy()
     cdf_min = present[0]
-    lookup = np.rint((cdf - cdf_min) * 255.0 / (image.size - cdf_min))
+    # Match OpenCV's float32 scale followed by nearest-integer conversion.  Keeping
+    # the scale in float32 also reproduces its behaviour at half-integer boundaries.
+    scale = np.float32(255.0 / (image.size - cdf_min))
+    lookup = np.rint((cdf - cdf_min).astype(np.float32) * scale)
     return np.clip(lookup, 0, 255).astype(np.uint8)[image]
 
 
@@ -135,10 +159,9 @@ def gaussian_smooth(
     isotropic low-pass kernel without introducing a separately tuned variable.
     """
     size = _odd_kernel_size(kernel_size)
-    sigma_value = 0.3 * ((size - 1) * 0.5 - 1) + 0.8 if sigma is None else sigma
-    if sigma_value <= 0:
-        raise ValueError("sigma must be positive.")
-    kernel = gaussian_kernel(size, float(sigma_value))
+    default_sigma = 0.3 * ((size - 1) * 0.5 - 1) + 0.8
+    sigma_value = _positive_finite(default_sigma if sigma is None else sigma, "sigma")
+    kernel = gaussian_kernel(size, sigma_value)
     return _uint8(conv2d(_gray_uint8(gray), kernel, border="reflect101"))
 
 
@@ -163,21 +186,19 @@ def laplacian_numpy(gray: np.ndarray) -> np.ndarray:
 
 def laplacian_sharpen(gray: np.ndarray, amount: float = 1.0) -> np.ndarray:
     """Sharpen with ``original - amount * Laplacian`` using reflect-101 borders."""
-    if amount < 0:
-        raise ValueError("amount must be non-negative.")
+    amount_value = _nonnegative_finite(amount, "amount")
     image = _gray_uint8(gray).astype(np.float64)
-    return _uint8(image - amount * laplacian_numpy(gray))
+    return _uint8(image - amount_value * laplacian_numpy(gray))
 
 
 def gradient_sharpen(gray: np.ndarray, amount: float = 1.0) -> np.ndarray:
     """Add Sobel gradient magnitude to sharpen crack edges (reflect-101 border)."""
-    if amount < 0:
-        raise ValueError("amount must be non-negative.")
+    amount_value = _nonnegative_finite(amount, "amount")
     image = _gray_uint8(gray)
     grad_x = cv2.Sobel(image, cv2.CV_64F, 1, 0, ksize=3, borderType=cv2.BORDER_REFLECT_101)
     grad_y = cv2.Sobel(image, cv2.CV_64F, 0, 1, ksize=3, borderType=cv2.BORDER_REFLECT_101)
     magnitude = np.hypot(grad_x, grad_y)
-    return _uint8(image.astype(np.float64) + amount * magnitude)
+    return _uint8(image.astype(np.float64) + amount_value * magnitude)
 
 
 _METHODS: dict[str, Callable[..., np.ndarray]] = {
@@ -291,7 +312,7 @@ def save_comparison_figure(
     output_path: str | Path = "experiments/figures/enhancement_comparison_dev.png",
     log_path: str | Path = "experiments/log.csv",
 ) -> Path:
-    """Save dev histograms before/after on shadowed and low-contrast examples.
+    """Save dev histograms before/after on darkest and low-contrast examples.
 
     The darkest development image is selected by its mean intensity.  The image with
     the smallest standard deviation is selected as a reproducible low-contrast case;
@@ -312,7 +333,7 @@ def save_comparison_figure(
     darkest = min(summaries, key=lambda item: item[0])
     lowest_contrast = min(summaries, key=lambda item: item[1])
     examples = [
-        ("shadowed", darkest[2], "gamma", {"gamma": 0.7}),
+        ("darkest", darkest[2], "gamma", {"gamma": 0.7}),
         ("low contrast", lowest_contrast[2], "histogram_equalization", {}),
     ]
 
