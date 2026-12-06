@@ -224,7 +224,7 @@ python app/app.py                                   # (planned) demo
 | Fares | [@Fares-Abdullatif](https://github.com/Fares-Abdullatif) | Enhancement Engineer | Histograms, point transforms, equalisation, smoothing, sharpening |
 | Fatma | | Restoration and Frequency Engineer | Noise models, restoration filters, DFT and frequency filters |
 | Nour Eldeen Mohamed | [@nouramma](https://github.com/nouramma) | Segmentation Engineer | Edge, point and line detection, thresholding, Hough transform |
-| Rahma | | Morphology and Evaluation Engineer | Morphology, measurement, test evaluation, failure analysis, demo |
+| Rahma | [@Rahma22-AI](https://github.com/Rahma22-AI) | Morphology and Evaluation Engineer | Morphology, measurement, test evaluation, failure analysis, demo |
 
 Each member adds their GitHub username to this table in their first pull request.
 
