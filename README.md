@@ -222,7 +222,7 @@ python app/app.py                                   # (planned) demo
 | Abdulrahman Alseady | @AbdulrahmanWOW | Tech Lead | Problem formulation, repository, integration, code review, final pipeline |
 | Hazem Oraby | [@HazemOraby](https://github.com/HazemOraby) | Data and Baseline Engineer | Loading, split, ground truth, degradation, metrics, baselines |
 | Fares | [@Fares-Abdullatif](https://github.com/Fares-Abdullatif) | Enhancement Engineer | Histograms, point transforms, equalisation, smoothing, sharpening |
-| Fatma | | Restoration and Frequency Engineer | Noise models, restoration filters, DFT and frequency filters |
+| Fatma | [@fatemahfathy](https://github.com/fatemahfathy) | Restoration and Frequency Engineer | Noise models, restoration filters, DFT and frequency filters |
 | Nour Eldeen Mohamed | [@nouramma](https://github.com/nouramma) | Segmentation Engineer | Edge, point and line detection, thresholding, Hough transform |
 | Rahma | [@Rahma22-AI](https://github.com/Rahma22-AI) | Morphology and Evaluation Engineer | Morphology, measurement, test evaluation, failure analysis, demo |
 
