@@ -6,12 +6,12 @@ NumPy erosion pads with 1 (neutral for erosion); dilation pads with 0
 from __future__ import annotations
 
 import time
+import yaml
 from pathlib import Path
 from typing import Callable
 
 import cv2
 import numpy as np
-from scipy import ndimage
 
 from src.data import load_image, load_mask, read_split
 from src.metrics import dice, iou
@@ -128,12 +128,10 @@ def refine(mask: np.ndarray, ops, se_shape: str = "ellipse",
                                 borderValue=0)
         elif name in {"open", "opening"}:
             result = cv2.morphologyEx(result, cv2.MORPH_OPEN, kernel,
-                                      borderType=cv2.BORDER_CONSTANT,
-                                      borderValue=1)
+                                      )
         elif name in {"close", "closing"}:
             result = cv2.morphologyEx(result, cv2.MORPH_CLOSE, kernel,
-                                      borderType=cv2.BORDER_CONSTANT,
-                                      borderValue=0)
+                                      )
         elif name == "fill_holes":
             if options:
                 raise ValueError("fill_holes does not accept options")
