@@ -165,3 +165,13 @@ def test_morphology_study_on_synthetic_pairs(tmp_path):
     assert by_setting[("rect", 0)]["mean_iou_after"] == 0.0
     assert by_setting[("line", 90)]["mean_iou_after"] == 0.0
     assert (tmp_path / "study.csv").is_file()
+
+
+@pytest.mark.parametrize("size", [3, 5, 7])
+@pytest.mark.parametrize("angle", [0, 45, 90, 135])
+def test_line_kernel_has_size_pixels_at_every_angle(size, angle):
+    # A 5-pixel line at 45 degrees runs corner to corner of the 5x5 square:
+    # (0,4), (1,3), (2,2), (3,1), (4,0) -> 5 ones, not 3.
+    kernel = structuring_element("line", size, angle)
+    assert kernel.sum() == size
+    assert kernel[size // 2, size // 2] == 1

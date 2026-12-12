@@ -50,7 +50,10 @@ def structuring_element(shape: str, size: int, angle: float = 0) -> np.ndarray:
         raise ValueError("shape must be rect, ellipse, cross or line; angle must be finite")
     radius = size // 2
     theta = np.deg2rad(float(angle))
-    dx, dy = int(round(radius * np.cos(theta))), int(round(radius * np.sin(theta)))
+    # Stretch the end point to the edge of the size x size square, so a line has
+    # `size` pixels at every angle (rounding radius*cos(45) would shorten diagonals).
+    reach = radius / max(abs(np.cos(theta)), abs(np.sin(theta)))
+    dx, dy = int(round(reach * np.cos(theta))), int(round(reach * np.sin(theta)))
     kernel = np.zeros((size, size), dtype=np.uint8)
     cv2.line(kernel, (radius - dx, radius + dy),
              (radius + dx, radius - dy), 1, 1)
