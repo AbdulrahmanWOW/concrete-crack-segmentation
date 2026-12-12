@@ -1,0 +1,118 @@
+"""Hand-worked and reference-comparison tests for morphology."""
+
+import cv2
+import numpy as np
+import pytest
+from scipy import ndimage
+
+from src.morphology import (
+    binary_dilation_numpy,
+    binary_erosion_numpy,
+    fill_holes_numpy,
+    measure,
+    refine,
+    remove_small_objects_numpy,
+    structuring_element,
+)
+
+
+def test_numpy_erosion_matches_opencv_and_hand_example():
+    mask = np.array([
+        [1, 1, 1, 1, 1],
+        [1, 1, 1, 1, 1],
+        [1, 1, 1, 1, 1],
+        [1, 1, 1, 1, 1],
+        [1, 1, 1, 1, 1],
+    ], dtype=np.uint8)
+    kernel = np.ones((3, 3), dtype=np.uint8)
+    # Every 3x3 neighbourhood contains nine 1s, so neutral outside padding
+    # leaves this all-foreground 5x5 hand-worked example unchanged.
+    expected = np.ones((5, 5), dtype=np.uint8)
+    actual = binary_erosion_numpy(mask, kernel)
+    reference = cv2.erode(mask, kernel, borderType=cv2.BORDER_CONSTANT,
+                          borderValue=1)
+    assert np.array_equal(actual, expected)
+    assert np.array_equal(actual, reference)
+
+
+def test_numpy_dilation_matches_opencv_and_hand_example():
+    mask = np.zeros((5, 5), dtype=np.uint8)
+    mask[2, 2] = 1
+    kernel = np.ones((3, 3), dtype=np.uint8)
+    expected = np.zeros((5, 5), dtype=np.uint8)
+    expected[1:4, 1:4] = 1
+    actual = binary_dilation_numpy(mask, kernel)
+    reference = cv2.dilate(mask, kernel, borderType=cv2.BORDER_CONSTANT,
+                           borderValue=0)
+    assert np.array_equal(actual, expected)
+    assert np.array_equal(actual, reference)
+
+
+@pytest.mark.parametrize("size", [3, 5, 7])
+@pytest.mark.parametrize("shape", ["rect", "ellipse", "cross"])
+def test_numpy_morphology_reference_equivalence(shape, size):
+    rng = np.random.default_rng(42)
+    mask = (rng.random((19, 23)) > 0.7).astype(np.uint8)
+    kernel = structuring_element(shape, size)
+    erosion = binary_erosion_numpy(mask, kernel)
+    dilation = binary_dilation_numpy(mask, kernel)
+    assert np.array_equal(
+        erosion,
+        cv2.erode(mask, kernel, borderType=cv2.BORDER_CONSTANT, borderValue=1),
+    )
+    assert np.array_equal(
+        dilation,
+        cv2.dilate(mask, kernel, borderType=cv2.BORDER_CONSTANT, borderValue=0),
+    )
+
+
+def test_hole_filling_matches_scipy_and_preserves_exterior():
+    mask = np.zeros((7, 7), dtype=np.uint8)
+    mask[1:6, 1:6] = 1
+    mask[2:5, 2:5] = 0
+    expected = ndimage.binary_fill_holes(mask).astype(np.uint8)
+    actual = fill_holes_numpy(mask)
+    assert np.array_equal(actual, expected)
+    assert np.all(actual[2:5, 2:5] == 1)
+    assert actual[0, 0] == 0
+
+
+def test_remove_small_objects_keeps_large_component():
+    mask = np.zeros((8, 8), dtype=np.uint8)
+    mask[0, 0] = 1
+    mask[3:6, 3:6] = 1
+    result = remove_small_objects_numpy(mask, min_size=2)
+    assert result[0, 0] == 0
+    assert result[3:6, 3:6].sum() == 9
+
+
+def test_refine_operations_and_line_kernels():
+    mask = np.zeros((9, 9), dtype=np.uint8)
+    mask[2:7, 2:7] = 1
+    mask[4, 4] = 0
+    result = refine(mask, ["fill_holes", "opening"], "ellipse", 3)
+    assert result.shape == mask.shape
+    assert set(np.unique(result)).issubset({0, 1})
+    for angle in (0, 45, 90, 135):
+        kernel = structuring_element("line", 7, angle)
+        assert kernel.shape == (7, 7)
+        assert kernel[3, 3] == 1
+
+
+def test_measurement_components_area_boxes_and_decision():
+    mask = np.zeros((10, 10), dtype=np.uint8)
+    mask[1:3, 1:3] = 1
+    mask[6:8, 7:9] = 1
+    result = measure(mask, inspect_threshold=5)
+    assert result["crack_count"] == 2
+    assert result["crack_area_percent"] == 8.0
+    assert result["bounding_boxes"] == [(1, 1, 2, 2), (7, 6, 2, 2)]
+    assert result["decision"] == "inspect"
+
+
+def test_measure_empty_mask_and_refine_rejects_unknown_operation():
+    result = measure(np.zeros((4, 4), dtype=np.uint8))
+    assert result["crack_count"] == 0
+    assert result["decision"] == "no action"
+    with pytest.raises(ValueError):
+        refine(np.zeros((4, 4), dtype=np.uint8), ["not_an_operation"])
