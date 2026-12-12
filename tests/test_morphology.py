@@ -30,6 +30,7 @@ def test_numpy_erosion_matches_opencv_and_hand_example():
     assert np.array_equal(actual, expected)
     assert np.array_equal(actual, reference)
 
+
 def test_numpy_dilation_matches_opencv_and_hand_example():
     mask = np.zeros((5, 5), dtype=np.uint8)
     mask[2, 2] = 1
@@ -73,6 +74,7 @@ def test_hole_filling_matches_scipy_and_hand_worked_example():
     reference = ndimage.binary_fill_holes(mask).astype(np.uint8)
     assert np.array_equal(actual, expected)
     assert np.array_equal(actual, reference)
+
 
 def test_remove_small_objects_keeps_large_component():
     mask = np.zeros((8, 8), dtype=np.uint8)
@@ -131,3 +133,35 @@ def test_refine_accepts_line_angle():
     mask[4, 2:7] = 1
     result = refine(mask, "dilation", "line", 5, angle=45)
     assert result.shape == mask.shape
+
+
+def test_default_config_path_does_not_depend_on_working_directory(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    assert measure(np.zeros((4, 4), dtype=np.uint8))["decision"] == "no action"
+
+
+def test_morphology_study_on_synthetic_pairs(tmp_path):
+    from src.morphology import structuring_element_study
+    pairs = []
+    for index in range(2):
+        image = np.full((40, 40), 200, dtype=np.uint8)
+        image[20, :] = 30
+        mask = np.zeros((40, 40), dtype=np.uint8)
+        mask[20, :] = 255
+        image_path, mask_path = tmp_path / f"i{index}.png", tmp_path / f"m{index}.png"
+        cv2.imwrite(str(image_path), image)
+        cv2.imwrite(str(mask_path), mask)
+        pairs.append((str(image_path), str(mask_path)))
+    results = structuring_element_study(
+        lambda gray: (gray < 127).astype(np.uint8), pairs, scale=1.0,
+        shapes=("rect", "line"), sizes=(3,), line_angles=(0, 90),
+        log_path=tmp_path / "log.csv", results_path=tmp_path / "study.csv",
+    )
+    by_setting = {(r["shape"], r["angle"]): r for r in results}
+    # A 1-pixel horizontal crack survives a horizontal line opening and
+    # vanishes under a 3x3 rect or a vertical line.
+    assert by_setting[("rect", 0)]["mean_iou_before"] == 1.0
+    assert by_setting[("line", 0)]["mean_iou_after"] == 1.0
+    assert by_setting[("rect", 0)]["mean_iou_after"] == 0.0
+    assert by_setting[("line", 90)]["mean_iou_after"] == 0.0
+    assert (tmp_path / "study.csv").is_file()

@@ -9,12 +9,15 @@ import time
 from pathlib import Path
 from typing import Callable
 
-import yaml
 import cv2
 import numpy as np
+import yaml
 
 from src.data import load_image, load_mask, read_split
 from src.metrics import dice, iou
+
+# Resolved from this file, so measure() works from any working directory.
+DEFAULT_CONFIG = Path(__file__).resolve().parents[1] / "configs" / "default.yaml"
 
 
 def _binary(mask: np.ndarray) -> np.ndarray:
@@ -97,16 +100,20 @@ def fill_holes_numpy(mask: np.ndarray) -> np.ndarray:
         reachable = expanded
     return (~reachable.astype(bool)).astype(np.uint8)
 
+
 def remove_small_objects_numpy(mask: np.ndarray, min_size: int = 8) -> np.ndarray:
-    """Remove 8-connected foreground components smaller than min_size pixels."""
+    """Remove 8-connected foreground components smaller than min_size pixels.
+
+    Components are labelled with cv2.connectedComponentsWithStats (the same
+    labelling as measure); the size filter itself is a NumPy lookup.
+    """
     image = _binary(mask)
     if isinstance(min_size, bool) or int(min_size) != min_size or min_size < 1:
         raise ValueError("min_size must be a positive integer")
-    labels, count = ndimage.label(image, structure=np.ones((3, 3), dtype=np.uint8))
-    if count == 0:
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(image, connectivity=8)
+    if count <= 1:
         return image
-    sizes = np.bincount(labels.ravel())
-    keep = sizes >= int(min_size)
+    keep = stats[:, cv2.CC_STAT_AREA] >= int(min_size)
     keep[0] = False
     return keep[labels].astype(np.uint8)
 
@@ -132,11 +139,10 @@ def refine(mask: np.ndarray, ops, se_shape: str = "ellipse",
             result = cv2.dilate(result, kernel, borderType=cv2.BORDER_CONSTANT,
                                 borderValue=0)
         elif name in {"open", "opening"}:
-            result = cv2.morphologyEx(result, cv2.MORPH_OPEN, kernel,
-                                      )
+            # OpenCV's default border is neutral for each step separately.
+            result = cv2.morphologyEx(result, cv2.MORPH_OPEN, kernel)
         elif name in {"close", "closing"}:
-            result = cv2.morphologyEx(result, cv2.MORPH_CLOSE, kernel,
-                                      )
+            result = cv2.morphologyEx(result, cv2.MORPH_CLOSE, kernel)
         elif name == "fill_holes":
             if options:
                 raise ValueError("fill_holes does not accept options")
@@ -151,7 +157,7 @@ def refine(mask: np.ndarray, ops, se_shape: str = "ellipse",
 
 
 def measure(mask: np.ndarray, inspect_threshold: float | None = None,
-            config_path: str | Path = "configs/default.yaml") -> dict:
+            config_path: str | Path = DEFAULT_CONFIG) -> dict:
     """Measure 8-connected cracks, area percent, bounding boxes and decision.
 
     Bounding boxes are (x, y, width, height). The default 0.5 percent
@@ -186,34 +192,30 @@ def measure(mask: np.ndarray, inspect_threshold: float | None = None,
     }
 
 
-def structuring_element_study(
-    pipeline_fn: Callable[[np.ndarray], np.ndarray],
-    split: str | Path = "data/splits/dev.txt",
-    *, scale: float = 0.25,
-    shapes: tuple[str, ...] = ("rect", "ellipse", "cross", "line"),
-    sizes: tuple[int, ...] = (3, 5, 7),
-    line_angles: tuple[float, ...] = (0, 45, 90, 135),
-    author: str = "Rahma22-AI",
-    log_path: str | Path = "experiments/log.csv",
-    results_path: str | Path = "experiments/results/morphology_study_dev.csv",
-) -> list[dict]:
-    """Compare IoU before/after opening for shape x size combinations on dev only.
-
-    The test split is explicitly rejected. Each experiment is logged with
-    src.evaluate.log_run; run after Issue #11's logger is merged.
-    """
-    if str(split).lower() == "test" or str(split).lower().endswith("test.txt"):
-        raise ValueError("The morphology study must use the dev split only")
-    pairs = read_split(split) if isinstance(split, (str, Path)) else list(split)
-    if not pairs:
-        raise ValueError("Development split is empty")
-    settings = [
+def _study_settings(shapes, sizes, line_angles):
+    """Return (shape, size, angle) triples; only line kernels vary the angle."""
+    return [
         (shape, _valid_size(size), angle)
         for shape in shapes for size in sizes
         for angle in (line_angles if shape == "line" else (0,))
     ]
-    scores = {key: {"before": [], "after": [], "dice": [], "time": []}
-              for key in settings}
+
+
+def morphology_study_per_image(
+    pipeline_fn: Callable[[np.ndarray], np.ndarray],
+    pairs: list[tuple[str, str]],
+    *, scale: float = 0.25,
+    shapes: tuple[str, ...] = ("rect", "ellipse", "cross", "line"),
+    sizes: tuple[int, ...] = (3, 5, 7),
+    line_angles: tuple[float, ...] = (0, 45, 90, 135),
+) -> list[dict]:
+    """Return one row per image and setting: IoU/Dice before and after opening.
+
+    Kept separate from the summary so a long run can be split into chunks of
+    pairs and the rows joined afterwards; the result is the same.
+    """
+    settings = _study_settings(shapes, sizes, line_angles)
+    rows = []
     for image_path, mask_path in pairs:
         gray = load_image(image_path, scale=scale)
         truth = load_mask(mask_path, scale=scale)
@@ -222,25 +224,38 @@ def structuring_element_study(
         prediction = _binary(pipeline_fn(gray))
         if prediction.shape != truth.shape:
             raise ValueError(f"Pipeline output shape mismatch: {image_path}")
+        iou_before = iou(prediction, truth)
         for shape, size, angle in settings:
             start = time.perf_counter()
             refined = refine(prediction, "opening", shape, size, angle=angle)
             elapsed = time.perf_counter() - start
-            row = scores[(shape, size, angle)]
-            row["before"].append(iou(prediction, truth))
-            row["after"].append(iou(refined, truth))
-            row["dice"].append(dice(refined, truth))
-            row["time"].append(elapsed)
-    results = []
+            rows.append({
+                "image": Path(image_path).name, "shape": shape, "size": size,
+                "angle": angle, "iou_before": iou_before,
+                "iou_after": iou(refined, truth), "dice_after": dice(refined, truth),
+                "time_seconds": elapsed,
+            })
+    return rows
+
+
+def summarise_morphology_study(rows: list[dict], *, scale: float = 0.25,
+                               author: str = "Rahma22-AI",
+                               log_path: str | Path = "experiments/log.csv") -> list[dict]:
+    """Average per-image rows per setting and log each setting with log_run."""
     from src.evaluate import log_run
+    settings = list(dict.fromkeys((r["shape"], r["size"], r["angle"]) for r in rows))
+    results = []
     for shape, size, angle in settings:
-        row = scores[(shape, size, angle)]
+        key = (shape, size, angle)
+        group = [r for r in rows if (r["shape"], r["size"], r["angle"]) == key]
+        after = np.array([r["iou_after"] for r in group])
         result = {
-            "shape": shape, "size": size, "angle": angle, "n_images": len(pairs),
-            "mean_iou_before": float(np.mean(row["before"])),
-            "mean_iou_after": float(np.mean(row["after"])),
-            "mean_dice_after": float(np.mean(row["dice"])),
-            "mean_time_seconds": float(np.mean(row["time"])),
+            "shape": shape, "size": size, "angle": angle, "n_images": len(group),
+            "mean_iou_before": float(np.mean([r["iou_before"] for r in group])),
+            "mean_iou_after": float(after.mean()),
+            "std_iou_after": float(after.std()),
+            "mean_dice_after": float(np.mean([r["dice_after"] for r in group])),
+            "mean_time_seconds": float(np.mean([r["time_seconds"] for r in group])),
         }
         log_run(
             pipeline="Pipeline C", stage="morphology_study",
@@ -254,8 +269,44 @@ def structuring_element_study(
             log_path=log_path,
         )
         results.append(result)
-    output = Path(results_path)
-    output.parent.mkdir(parents=True, exist_ok=True)
-    import pandas as pd
-    pd.DataFrame(results).to_csv(output, index=False)
     return results
+
+
+def structuring_element_study(
+    pipeline_fn: Callable[[np.ndarray], np.ndarray],
+    split: str | Path = "data/splits/dev.txt",
+    *, scale: float = 0.25,
+    shapes: tuple[str, ...] = ("rect", "ellipse", "cross", "line"),
+    sizes: tuple[int, ...] = (3, 5, 7),
+    line_angles: tuple[float, ...] = (0, 45, 90, 135),
+    author: str = "Rahma22-AI",
+    log_path: str | Path = "experiments/log.csv",
+    results_path: str | Path = "experiments/results/morphology_study_dev.csv",
+) -> list[dict]:
+    """Compare IoU before/after opening for every shape x size (x angle) on dev only.
+
+    The test split is explicitly rejected. Each setting is logged with
+    src.evaluate.log_run and the summary is written to ``results_path``.
+    """
+    if str(split).lower() == "test" or str(split).lower().endswith("test.txt"):
+        raise ValueError("The morphology study must use the dev split only")
+    pairs = read_split(split) if isinstance(split, (str, Path)) else list(split)
+    if not pairs:
+        raise ValueError("Development split is empty")
+    rows = morphology_study_per_image(pipeline_fn, pairs, scale=scale, shapes=shapes,
+                                      sizes=sizes, line_angles=line_angles)
+    results = summarise_morphology_study(rows, scale=scale, author=author,
+                                         log_path=log_path)
+    write_study_csv(results, results_path)
+    return results
+
+
+def write_study_csv(rows: list[dict], path: str | Path) -> None:
+    """Write study rows to CSV, creating the folder if needed."""
+    import csv
+    output = Path(path)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with output.open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
