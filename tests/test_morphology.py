@@ -17,23 +17,18 @@ from src.morphology import (
 
 
 def test_numpy_erosion_matches_opencv_and_hand_example():
-    mask = np.array([
-        [1, 1, 1, 1, 1],
-        [1, 1, 1, 1, 1],
-        [1, 1, 1, 1, 1],
-        [1, 1, 1, 1, 1],
-        [1, 1, 1, 1, 1],
-    ], dtype=np.uint8)
+    mask = np.zeros((5, 5), dtype=np.uint8)
+    mask[1:4, 1:4] = 1
     kernel = np.ones((3, 3), dtype=np.uint8)
-    # Every 3x3 neighbourhood contains nine 1s, so neutral outside padding
-    # leaves this all-foreground 5x5 hand-worked example unchanged.
-    expected = np.ones((5, 5), dtype=np.uint8)
+    # Only the centre has a complete 3x3 neighbourhood of ones; all
+    # eight surrounding foreground pixels touch at least one zero.
+    expected = np.zeros((5, 5), dtype=np.uint8)
+    expected[2, 2] = 1
     actual = binary_erosion_numpy(mask, kernel)
     reference = cv2.erode(mask, kernel, borderType=cv2.BORDER_CONSTANT,
                           borderValue=1)
     assert np.array_equal(actual, expected)
     assert np.array_equal(actual, reference)
-
 
 def test_numpy_dilation_matches_opencv_and_hand_example():
     mask = np.zeros((5, 5), dtype=np.uint8)
@@ -66,16 +61,18 @@ def test_numpy_morphology_reference_equivalence(shape, size):
     )
 
 
-def test_hole_filling_matches_scipy_and_preserves_exterior():
-    mask = np.zeros((7, 7), dtype=np.uint8)
-    mask[1:6, 1:6] = 1
-    mask[2:5, 2:5] = 0
-    expected = ndimage.binary_fill_holes(mask).astype(np.uint8)
+def test_hole_filling_matches_scipy_and_hand_worked_example():
+    mask = np.zeros((5, 5), dtype=np.uint8)
+    mask[1:4, 1:4] = 1
+    mask[2, 2] = 0
+    expected = np.zeros((5, 5), dtype=np.uint8)
+    expected[1:4, 1:4] = 1
+    # The centre zero is enclosed by the 8 foreground neighbours, so it fills;
+    # the outer border remains background because it is connected to the edge.
     actual = fill_holes_numpy(mask)
+    reference = ndimage.binary_fill_holes(mask).astype(np.uint8)
     assert np.array_equal(actual, expected)
-    assert np.all(actual[2:5, 2:5] == 1)
-    assert actual[0, 0] == 0
-
+    assert np.array_equal(actual, reference)
 
 def test_remove_small_objects_keeps_large_component():
     mask = np.zeros((8, 8), dtype=np.uint8)
@@ -116,3 +113,21 @@ def test_measure_empty_mask_and_refine_rejects_unknown_operation():
     assert result["decision"] == "no action"
     with pytest.raises(ValueError):
         refine(np.zeros((4, 4), dtype=np.uint8), ["not_an_operation"])
+
+
+def test_opening_and_closing_use_neutral_borders():
+    empty = np.zeros((7, 9), dtype=np.uint8)
+    assert refine(empty, "opening", "rect", 3).sum() == 0
+
+    edge_crack = np.zeros((7, 9), dtype=np.uint8)
+    edge_crack[3, :] = 1
+    closed = refine(edge_crack, "closing", "rect", 3)
+    assert closed.sum() == 9
+    assert np.array_equal(closed, edge_crack)
+
+
+def test_refine_accepts_line_angle():
+    mask = np.zeros((9, 9), dtype=np.uint8)
+    mask[4, 2:7] = 1
+    result = refine(mask, "dilation", "line", 5, angle=45)
+    assert result.shape == mask.shape
