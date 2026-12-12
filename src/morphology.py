@@ -150,7 +150,7 @@ def refine(mask: np.ndarray, ops, se_shape: str = "ellipse",
     return _binary(result)
 
 
-def measure(mask: np.ndarray, inspect_threshold: float = 0.5) -> dict:
+def measure(mask: np.ndarray, inspect_threshold: float | None = None,\n            config_path: str | Path = "configs/default.yaml") -> dict:
     """Measure 8-connected cracks, area percent, bounding boxes and decision.
 
     Bounding boxes are (x, y, width, height). The default 0.5 percent
