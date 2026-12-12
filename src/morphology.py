@@ -150,13 +150,19 @@ def refine(mask: np.ndarray, ops, se_shape: str = "ellipse",
     return _binary(result)
 
 
-def measure(mask: np.ndarray, inspect_threshold: float | None = None,\n            config_path: str | Path = "configs/default.yaml") -> dict:
+def measure(mask: np.ndarray, inspect_threshold: float | None = None,
+            config_path: str | Path = "configs/default.yaml") -> dict:
     """Measure 8-connected cracks, area percent, bounding boxes and decision.
 
     Bounding boxes are (x, y, width, height). The default 0.5 percent
     decision threshold is the project value in configs/default.yaml.
     """
     image = _binary(mask)
+    if inspect_threshold is None:
+        config = yaml.safe_load(Path(config_path).read_text(encoding="utf-8"))
+        inspect_threshold = config["decision"][
+            "inspect_if_crack_area_percent_above"
+        ]
     if not np.isfinite(inspect_threshold) or not 0 <= inspect_threshold <= 100:
         raise ValueError("inspect_threshold must be between 0 and 100")
     count, _, stats, centroids = cv2.connectedComponentsWithStats(
