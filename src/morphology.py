@@ -112,7 +112,7 @@ def remove_small_objects_numpy(mask: np.ndarray, min_size: int = 8) -> np.ndarra
 
 
 def refine(mask: np.ndarray, ops, se_shape: str = "ellipse",
-           se_size: int = 3) -> np.ndarray:
+           se_size: int = 3, angle: float = 0) -> np.ndarray:
     """Apply ordered morphology and cleanup; return same-shape uint8 mask.
 
     ops accepts names or dictionaries, e.g. [{"op": "remove_small_objects",
@@ -120,7 +120,7 @@ def refine(mask: np.ndarray, ops, se_shape: str = "ellipse",
     opening, closing, fill_holes and remove_small_objects.
     """
     result = _binary(mask)
-    kernel = structuring_element(se_shape, se_size)
+    kernel = structuring_element(se_shape, se_size, angle=angle)
     operations = [ops] if isinstance(ops, str) else list(ops)
     for item in operations:
         options = dict(item) if isinstance(item, dict) else {}
