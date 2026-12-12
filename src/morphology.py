@@ -81,16 +81,21 @@ def binary_dilation_numpy(mask: np.ndarray, kernel: np.ndarray) -> np.ndarray:
 
 
 def fill_holes_numpy(mask: np.ndarray) -> np.ndarray:
-    """Fill enclosed background regions; exterior uses 4-connected background."""
+    """Fill holes by NumPy morphological reconstruction from border background."""
     image = _binary(mask)
-    labels, _ = ndimage.label(
-        image == 0, structure=np.array([[0, 1, 0], [1, 1, 1], [0, 1, 0]])
-    )
-    border = np.unique(np.concatenate(
-        (labels[0], labels[-1], labels[:, 0], labels[:, -1])
-    ))
-    return (image | ((image == 0) & ~np.isin(labels, border))).astype(np.uint8)
-
+    background = image == 0
+    reachable = np.zeros_like(image, dtype=np.uint8)
+    reachable[0, :] = background[0, :]
+    reachable[-1, :] = background[-1, :]
+    reachable[:, 0] = background[:, 0]
+    reachable[:, -1] = background[:, -1]
+    cross = structuring_element("cross", 3)
+    while True:
+        expanded = binary_dilation_numpy(reachable, cross) & background
+        if np.array_equal(expanded, reachable):
+            break
+        reachable = expanded
+    return (~reachable.astype(bool)).astype(np.uint8)
 
 def remove_small_objects_numpy(mask: np.ndarray, min_size: int = 8) -> np.ndarray:
     """Remove 8-connected foreground components smaller than min_size pixels."""
