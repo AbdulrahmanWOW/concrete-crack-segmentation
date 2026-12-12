@@ -229,8 +229,8 @@ def structuring_element_study(
         log_run(
             pipeline="Pipeline C", stage="morphology_study",
             method=f"opening_{shape}_{size}",
-            parameters=f"shape={shape};size={size};scale={scale}",
-            random_seed=42, processing_time_seconds=result["mean_time_seconds"],
+            params=f"shape={shape};size={size};scale={scale}",
+            seed=42, time_s=result["mean_time_seconds"],
             split="dev",
             metrics={"iou_before": result["mean_iou_before"],
                      "iou_after": result["mean_iou_after"],
