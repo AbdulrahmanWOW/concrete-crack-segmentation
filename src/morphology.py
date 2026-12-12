@@ -190,9 +190,12 @@ def structuring_element_study(
     pipeline_fn: Callable[[np.ndarray], np.ndarray],
     split: str | Path = "data/splits/dev.txt",
     *, scale: float = 0.25,
-    shapes: tuple[str, ...] = ("rect", "ellipse", "cross"),
+    shapes: tuple[str, ...] = ("rect", "ellipse", "cross", "line"),
     sizes: tuple[int, ...] = (3, 5, 7),
+    line_angles: tuple[float, ...] = (0, 45, 90, 135),
+    author: str = "Rahma22-AI",
     log_path: str | Path = "experiments/log.csv",
+    results_path: str | Path = "experiments/results/morphology_study_dev.csv",
 ) -> list[dict]:
     """Compare IoU before/after opening for shape x size combinations on dev only.
 
@@ -204,7 +207,11 @@ def structuring_element_study(
     pairs = read_split(split) if isinstance(split, (str, Path)) else list(split)
     if not pairs:
         raise ValueError("Development split is empty")
-    settings = [(shape, _valid_size(size)) for shape in shapes for size in sizes]
+    settings = [
+        (shape, _valid_size(size), angle)
+        for shape in shapes for size in sizes
+        for angle in (line_angles if shape == "line" else (0,))
+    ]
     scores = {key: {"before": [], "after": [], "dice": [], "time": []}
               for key in settings}
     for image_path, mask_path in pairs:
@@ -215,11 +222,11 @@ def structuring_element_study(
         prediction = _binary(pipeline_fn(gray))
         if prediction.shape != truth.shape:
             raise ValueError(f"Pipeline output shape mismatch: {image_path}")
-        for shape, size in settings:
+        for shape, size, angle in settings:
             start = time.perf_counter()
-            refined = refine(prediction, "opening", shape, size)
+            refined = refine(prediction, "opening", shape, size, angle=angle)
             elapsed = time.perf_counter() - start
-            row = scores[(shape, size)]
+            row = scores[(shape, size, angle)]
             row["before"].append(iou(prediction, truth))
             row["after"].append(iou(refined, truth))
             row["dice"].append(dice(refined, truth))
@@ -229,7 +236,7 @@ def structuring_element_study(
     for shape, size in settings:
         row = scores[(shape, size)]
         result = {
-            "shape": shape, "size": size, "n_images": len(pairs),
+            "shape": shape, "size": size, "angle": angle, "n_images": len(pairs),
             "mean_iou_before": float(np.mean(row["before"])),
             "mean_iou_after": float(np.mean(row["after"])),
             "mean_dice_after": float(np.mean(row["dice"])),
@@ -237,14 +244,18 @@ def structuring_element_study(
         }
         log_run(
             pipeline="Pipeline C", stage="morphology_study",
-            method=f"opening_{shape}_{size}",
-            params=f"shape={shape};size={size};scale={scale}",
+            method=f"opening_{shape}_{size}_{angle}",
+            params=f"shape={shape};size={size};angle={angle};scale={scale}",
             seed=42, time_s=result["mean_time_seconds"],
-            split="dev",
+            split="dev", author=author,
             metrics={"iou_before": result["mean_iou_before"],
                      "iou_after": result["mean_iou_after"],
                      "dice_after": result["mean_dice_after"]},
             log_path=log_path,
         )
         results.append(result)
+    output = Path(results_path)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    import pandas as pd
+    pd.DataFrame(results).to_csv(output, index=False)
     return results
