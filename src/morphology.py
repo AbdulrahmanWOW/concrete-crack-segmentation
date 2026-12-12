@@ -6,10 +6,10 @@ NumPy erosion pads with 1 (neutral for erosion); dilation pads with 0
 from __future__ import annotations
 
 import time
-import yaml
 from pathlib import Path
 from typing import Callable
 
+import yaml
 import cv2
 import numpy as np
 
@@ -233,8 +233,8 @@ def structuring_element_study(
             row["time"].append(elapsed)
     results = []
     from src.evaluate import log_run
-    for shape, size in settings:
-        row = scores[(shape, size)]
+    for shape, size, angle in settings:
+        row = scores[(shape, size, angle)]
         result = {
             "shape": shape, "size": size, "angle": angle, "n_images": len(pairs),
             "mean_iou_before": float(np.mean(row["before"])),
