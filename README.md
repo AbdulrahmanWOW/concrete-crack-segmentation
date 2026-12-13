@@ -238,6 +238,7 @@ python -m src.data --images data/raw/images --masks data/raw/masks
 python -m src.baselines --study-only                 # resolution/gray study, all dev images
 python -m src.baselines --skip-dev-study             # baselines on dev set (1/4 scale)
 python -m src.baselines                              # both (the dev study takes ~7 min)
+python -m src.baselines --evaluate test --final      # baselines on test, once (#50)
 python -m src.enhancement --comparison --study-dev   # enhancement figure + logged dev study
 python -m src.pipeline_study                         # pipeline A/B/C study on dev (~25 min)
 python -m src.pipeline --config configs/pipeline_b.yaml --split dev   # one pipeline on dev
