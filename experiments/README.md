@@ -62,3 +62,41 @@ equally. The table shows the best tested setting for each method.
 
 These are standalone segmentation scores on development data. Evaluate the
 chosen settings again after connecting the preceding pipeline stages.
+
+## Morphology development study (Pipeline C)
+
+**Recommendation: do not apply an opening to the segmentation mask.** On all 311
+development images, every structuring element lowers the mean IoU of the best
+segmentation output, and the larger ones damage every image: an opening removes thin
+crack pixels faster than it removes texture false positives.
+
+Input mask: `segment(gray, "adaptive_mean", block_size=31, c=40)`, the best setting
+of the segmentation study (mean IoU 0.4636). Each structuring element is applied as an
+opening at 1/4 scale and scored against the 1/4 mask.
+
+| Structuring element | Mean IoU after (± std) | Images better / worse |
+|---|---|---|
+| none (input) | 0.4636 | – |
+| line 3, 0° | 0.4540 ± 0.1040 | 122 / 189 |
+| line 3, 90° | 0.4420 ± 0.1161 | 98 / 213 |
+| ellipse 3 = cross 3 | 0.4331 ± 0.1210 | 76 / 235 |
+| rect 3 | 0.3873 ± 0.1364 | 32 / 279 |
+| line 5, 0° | 0.3723 ± 0.1324 | 31 / 280 |
+| rect 5 | 0.1656 ± 0.1327 | 0 / 311 |
+| rect 7 | 0.0503 ± 0.0735 | 0 / 311 |
+
+The other settings are in
+[morphology_study_dev.csv](results/morphology_study_dev.csv), and the per-image
+scores are in
+[morphology_study_dev_per_image.csv](results/morphology_study_dev_per_image.csv).
+OpenCV's 3×3 ellipse is the same kernel as its 3×3 cross. Horizontal and vertical lines
+hurt less than diagonal ones, because they keep cracks that run in their own direction.
+
+For Pipeline C (#24), false positives should be removed by component size
+(`remove_small_objects`) rather than by shape, and `closing` with a short line can
+reconnect broken cracks. Neither has been measured yet; #24 should compare them
+against no refinement. The measurement step is `measure`: 8-connected components,
+crack area %, and *inspect* above the 0.5 % threshold in `configs/default.yaml`.
+
+Reproduce with `structuring_element_study(pipeline_fn, "data/splits/dev.txt")` in
+`src/morphology.py`, with `pipeline_fn` as above.

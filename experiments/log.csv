@@ -1532,6 +1532,69 @@ ed9deb1c14bf,2026-12-10T13:12:04+00:00,HazemOraby,Pipeline B,frequency_ablation,
 ed9deb1c14bf,2026-12-10T13:12:04+00:00,HazemOraby,Pipeline B,frequency_ablation,frequency ideal,noise=gaussian; level=20; cutoff_cycles_per_px=0.2652582384864922; n_images=311; scale=0.25,281,0.0,dev,psnr_std_db,0.3332561401860056
 c3741249c38a,2026-12-10T13:12:04+00:00,HazemOraby,Pipeline B,frequency_ablation,none (noisy input),noise=gaussian; level=20; cutoff_cycles_per_px=nan; n_images=311; scale=0.25,281,0.0,dev,psnr_mean_db,22.14645791410191
 c3741249c38a,2026-12-10T13:12:04+00:00,HazemOraby,Pipeline B,frequency_ablation,none (noisy input),noise=gaussian; level=20; cutoff_cycles_per_px=nan; n_images=311; scale=0.25,281,0.0,dev,psnr_std_db,0.029258573576945404
+1482315cc985,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_rect_3_0,shape=rect;size=3;angle=0;scale=0.25,42,0.0012853090030233258,dev,iou_before,0.4635680246776383
+1482315cc985,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_rect_3_0,shape=rect;size=3;angle=0;scale=0.25,42,0.0012853090030233258,dev,iou_after,0.38731055150978605
+1482315cc985,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_rect_3_0,shape=rect;size=3;angle=0;scale=0.25,42,0.0012853090030233258,dev,dice_after,0.5427955801394151
+85f598b09c22,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_rect_5_0,shape=rect;size=5;angle=0;scale=0.25,42,0.0012035781347634153,dev,iou_before,0.4635680246776383
+85f598b09c22,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_rect_5_0,shape=rect;size=5;angle=0;scale=0.25,42,0.0012035781347634153,dev,iou_after,0.16563257904879516
+85f598b09c22,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_rect_5_0,shape=rect;size=5;angle=0;scale=0.25,42,0.0012035781347634153,dev,dice_after,0.2633929002215887
+068eca4db590,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_rect_7_0,shape=rect;size=7;angle=0;scale=0.25,42,0.00129522090034063,dev,iou_before,0.4635680246776383
+068eca4db590,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_rect_7_0,shape=rect;size=7;angle=0;scale=0.25,42,0.00129522090034063,dev,iou_after,0.0503370042168805
+068eca4db590,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_rect_7_0,shape=rect;size=7;angle=0;scale=0.25,42,0.00129522090034063,dev,dice_after,0.0878661478857716
+b5a67b348ebd,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_ellipse_3_0,shape=ellipse;size=3;angle=0;scale=0.25,42,0.0010723636656048052,dev,iou_before,0.4635680246776383
+b5a67b348ebd,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_ellipse_3_0,shape=ellipse;size=3;angle=0;scale=0.25,42,0.0010723636656048052,dev,iou_after,0.4331286704750662
+b5a67b348ebd,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_ellipse_3_0,shape=ellipse;size=3;angle=0;scale=0.25,42,0.0010723636656048052,dev,dice_after,0.5931721766439134
+1b5b988a70e6,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_ellipse_5_0,shape=ellipse;size=5;angle=0;scale=0.25,42,0.0013679183279195952,dev,iou_before,0.4635680246776383
+1b5b988a70e6,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_ellipse_5_0,shape=ellipse;size=5;angle=0;scale=0.25,42,0.0013679183279195952,dev,iou_after,0.24127892421484898
+1b5b988a70e6,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_ellipse_5_0,shape=ellipse;size=5;angle=0;scale=0.25,42,0.0013679183279195952,dev,dice_after,0.3656803299073471
+d266baa6d04f,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_ellipse_7_0,shape=ellipse;size=7;angle=0;scale=0.25,42,0.0018135514467573946,dev,iou_before,0.4635680246776383
+d266baa6d04f,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_ellipse_7_0,shape=ellipse;size=7;angle=0;scale=0.25,42,0.0018135514467573946,dev,iou_after,0.11126371323148668
+d266baa6d04f,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_ellipse_7_0,shape=ellipse;size=7;angle=0;scale=0.25,42,0.0018135514467573946,dev,dice_after,0.18385170065542283
+d8f843644c9f,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_cross_3_0,shape=cross;size=3;angle=0;scale=0.25,42,0.001144785530490118,dev,iou_before,0.4635680246776383
+d8f843644c9f,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_cross_3_0,shape=cross;size=3;angle=0;scale=0.25,42,0.001144785530490118,dev,iou_after,0.4331286704750662
+d8f843644c9f,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_cross_3_0,shape=cross;size=3;angle=0;scale=0.25,42,0.001144785530490118,dev,dice_after,0.5931721766439134
+09d19612f144,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_cross_5_0,shape=cross;size=5;angle=0;scale=0.25,42,0.0011740147910631858,dev,iou_before,0.4635680246776383
+09d19612f144,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_cross_5_0,shape=cross;size=5;angle=0;scale=0.25,42,0.0011740147910631858,dev,iou_after,0.2739593729159096
+09d19612f144,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_cross_5_0,shape=cross;size=5;angle=0;scale=0.25,42,0.0011740147910631858,dev,dice_after,0.4077295069594891
+3f33c33acbc0,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_cross_7_0,shape=cross;size=7;angle=0;scale=0.25,42,0.0013046028941334075,dev,iou_before,0.4635680246776383
+3f33c33acbc0,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_cross_7_0,shape=cross;size=7;angle=0;scale=0.25,42,0.0013046028941334075,dev,iou_after,0.13333648424695502
+3f33c33acbc0,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_cross_7_0,shape=cross;size=7;angle=0;scale=0.25,42,0.0013046028941334075,dev,dice_after,0.21677372065111658
+fef85a9b5dd4,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_line_3_0,shape=line;size=3;angle=0;scale=0.25,42,0.0010949594852893757,dev,iou_before,0.4635680246776383
+fef85a9b5dd4,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_line_3_0,shape=line;size=3;angle=0;scale=0.25,42,0.0010949594852893757,dev,iou_after,0.4540118625909035
+fef85a9b5dd4,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_line_3_0,shape=line;size=3;angle=0;scale=0.25,42,0.0010949594852893757,dev,dice_after,0.6167678017320353
+b537f9761a33,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_line_3_45,shape=line;size=3;angle=45;scale=0.25,42,0.0011234717042869634,dev,iou_before,0.4635680246776383
+b537f9761a33,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_line_3_45,shape=line;size=3;angle=45;scale=0.25,42,0.0011234717042869634,dev,iou_after,0.4062948814351911
+b537f9761a33,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_line_3_45,shape=line;size=3;angle=45;scale=0.25,42,0.0011234717042869634,dev,dice_after,0.5653210245765785
+b1edfb117ac3,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_line_3_90,shape=line;size=3;angle=90;scale=0.25,42,0.0010996700963660493,dev,iou_before,0.4635680246776383
+b1edfb117ac3,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_line_3_90,shape=line;size=3;angle=90;scale=0.25,42,0.0010996700963660493,dev,iou_after,0.44200583187089787
+b1edfb117ac3,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_line_3_90,shape=line;size=3;angle=90;scale=0.25,42,0.0010996700963660493,dev,dice_after,0.6029827002167149
+519f0b9b9bb3,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_line_3_135,shape=line;size=3;angle=135;scale=0.25,42,0.0011404700966277145,dev,iou_before,0.4635680246776383
+519f0b9b9bb3,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_line_3_135,shape=line;size=3;angle=135;scale=0.25,42,0.0011404700966277145,dev,iou_after,0.41403555482050286
+519f0b9b9bb3,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_line_3_135,shape=line;size=3;angle=135;scale=0.25,42,0.0011404700966277145,dev,dice_after,0.5746507162506933
+3f9bdd0fdb2e,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_line_5_0,shape=line;size=5;angle=0;scale=0.25,42,0.0011608401930172647,dev,iou_before,0.4635680246776383
+3f9bdd0fdb2e,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_line_5_0,shape=line;size=5;angle=0;scale=0.25,42,0.0011608401930172647,dev,iou_after,0.37231086905377003
+3f9bdd0fdb2e,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_line_5_0,shape=line;size=5;angle=0;scale=0.25,42,0.0011608401930172647,dev,dice_after,0.527866391088888
+208199bee335,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_line_5_45,shape=line;size=5;angle=45;scale=0.25,42,0.0011253430868552884,dev,iou_before,0.4635680246776383
+208199bee335,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_line_5_45,shape=line;size=5;angle=45;scale=0.25,42,0.0011253430868552884,dev,iou_after,0.26042970938911314
+208199bee335,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_line_5_45,shape=line;size=5;angle=45;scale=0.25,42,0.0011253430868552884,dev,dice_after,0.3926233827353575
+f816e4435ff6,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_line_5_90,shape=line;size=5;angle=90;scale=0.25,42,0.0010737601287795495,dev,iou_before,0.4635680246776383
+f816e4435ff6,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_line_5_90,shape=line;size=5;angle=90;scale=0.25,42,0.0010737601287795495,dev,iou_after,0.3314461851256739
+f816e4435ff6,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_line_5_90,shape=line;size=5;angle=90;scale=0.25,42,0.0010737601287795495,dev,dice_after,0.4757648291320919
+61f0b3225f6a,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_line_5_135,shape=line;size=5;angle=135;scale=0.25,42,0.001099657556381776,dev,iou_before,0.4635680246776383
+61f0b3225f6a,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_line_5_135,shape=line;size=5;angle=135;scale=0.25,42,0.001099657556381776,dev,iou_after,0.26939402408290425
+61f0b3225f6a,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_line_5_135,shape=line;size=5;angle=135;scale=0.25,42,0.001099657556381776,dev,dice_after,0.4067237532192221
+1349c0633f7a,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_line_7_0,shape=line;size=7;angle=0;scale=0.25,42,0.0011258167202292098,dev,iou_before,0.4635680246776383
+1349c0633f7a,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_line_7_0,shape=line;size=7;angle=0;scale=0.25,42,0.0011258167202292098,dev,iou_after,0.282186152239329
+1349c0633f7a,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_line_7_0,shape=line;size=7;angle=0;scale=0.25,42,0.0011258167202292098,dev,dice_after,0.4184002196456639
+851d73aba02d,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_line_7_45,shape=line;size=7;angle=45;scale=0.25,42,0.0012049334405130074,dev,iou_before,0.4635680246776383
+851d73aba02d,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_line_7_45,shape=line;size=7;angle=45;scale=0.25,42,0.0012049334405130074,dev,iou_after,0.1629149940112412
+851d73aba02d,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_line_7_45,shape=line;size=7;angle=45;scale=0.25,42,0.0012049334405130074,dev,dice_after,0.2604718434923397
+91c335d18cd6,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_line_7_90,shape=line;size=7;angle=90;scale=0.25,42,0.0012070443726858197,dev,iou_before,0.4635680246776383
+91c335d18cd6,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_line_7_90,shape=line;size=7;angle=90;scale=0.25,42,0.0012070443726858197,dev,iou_after,0.23198368068478611
+91c335d18cd6,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_line_7_90,shape=line;size=7;angle=90;scale=0.25,42,0.0012070443726858197,dev,dice_after,0.34815050168915174
+808f3eb941ca,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_line_7_135,shape=line;size=7;angle=135;scale=0.25,42,0.0012033250802797354,dev,iou_before,0.4635680246776383
+808f3eb941ca,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_line_7_135,shape=line;size=7;angle=135;scale=0.25,42,0.0012033250802797354,dev,iou_after,0.1668810208152549
+808f3eb941ca,2026-12-12T21:48:57+00:00,HazemOraby,Pipeline C,morphology_study,opening_line_7_135,shape=line;size=7;angle=135;scale=0.25,42,0.0012033250802797354,dev,dice_after,0.2685985970709963
 b4c711014f8e,2026-12-10T17:53:03+00:00,AbdulrahmanWOW,pipeline_a,pipeline_study,enhance -> segment,"enhance: gaussian (kernel_size=3, sigma=0.5) -> segment: global (threshold=117); scale=0.25",42,13.822082100001806,dev,mean_iou,0.44284025386264475
 b4c711014f8e,2026-12-10T17:53:03+00:00,AbdulrahmanWOW,pipeline_a,pipeline_study,enhance -> segment,"enhance: gaussian (kernel_size=3, sigma=0.5) -> segment: global (threshold=117); scale=0.25",42,13.822082100001806,dev,mean_dice,0.5927217072423546
 b4c711014f8e,2026-12-10T17:53:03+00:00,AbdulrahmanWOW,pipeline_a,pipeline_study,enhance -> segment,"enhance: gaussian (kernel_size=3, sigma=0.5) -> segment: global (threshold=117); scale=0.25",42,13.822082100001806,dev,time_per_image_s,0.04444399389068105
