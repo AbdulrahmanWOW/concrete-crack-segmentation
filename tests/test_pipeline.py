@@ -3,7 +3,6 @@
 import numpy as np
 import pytest
 
-import src.pipeline as pipeline_module
 from src.pipeline import (
     CONFIG_DIR,
     Pipeline,
@@ -11,6 +10,7 @@ from src.pipeline import (
     load_config,
     pipeline_a,
     pipeline_b,
+    pipeline_c,
     save_block_diagram,
     stages_from_config,
 )
@@ -102,7 +102,7 @@ def test_real_pipelines_return_binary_masks_of_the_same_shape():
     # A dark horizontal crack 3 px wide, like the 2-5 px cracks at 1/4 scale. (A 1 px line
     # would vanish in Pipeline B: a 3x3 median of 3 dark and 6 bright pixels is bright.)
     gray[39:42, 10:110] = 30
-    for run in (pipeline_a, pipeline_b):
+    for run in (pipeline_a, pipeline_b, pipeline_c):
         mask = run(gray)
         assert mask.shape == gray.shape and mask.dtype == np.uint8
         assert set(np.unique(mask)) <= {0, 1}
@@ -110,13 +110,14 @@ def test_real_pipelines_return_binary_masks_of_the_same_shape():
         assert mask.mean() < 0.2                   # the background mostly is not
 
 
-def test_pipeline_c_waits_for_refine_until_morphology_exists():
-    import src.morphology as morphology
-
-    if hasattr(morphology, "refine"):
-        pytest.skip("refine exists: pipeline C is runnable")
-    with pytest.raises(NotImplementedError, match="#23"):
-        pipeline_module.pipeline_from_config(CONFIG_DIR / "pipeline_c.yaml")
+def test_pipeline_c_removes_isolated_specks_that_b_keeps():
+    # A 4x4 = 16 px speck survives the 3x3 median of B but is below C's 32 px limit.
+    gray = np.full((80, 120), 200, dtype=np.uint8)
+    gray[39:42, 10:110] = 30
+    gray[10:14, 10:14] = 30
+    assert pipeline_b(gray)[10:14, 10:14].any()
+    assert not pipeline_c(gray)[10:14, 10:14].any()
+    assert pipeline_c(gray)[40, 20:100].all()
 
 
 def test_block_diagram_needs_only_the_configured_stages(tmp_path):

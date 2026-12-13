@@ -1,8 +1,8 @@
-# Pipeline C: Pipeline B + morphological refinement, hole filling and measurement.
-# The refine settings are provisional: they are chosen by the structuring-element study
-# of #23 (Rahma), and running this pipeline needs src.morphology.refine from that issue.
+# Pipeline C: Pipeline B + morphological refinement; src.morphology.measure gives the
+# crack count, area and the inspect / no action decision from the final mask.
+# Refine settings from the pipeline study on Pipeline B's output (#23 tools, #24 choice).
 name: pipeline_c
-description: Pipeline B, then morphological refinement (settings from #23).
+description: Pipeline B, then closing and small-object removal.
 stages:
   - stage: denoise
     method: median
@@ -17,7 +17,15 @@ stages:
     params: {block_size: 151, c: 30}
     why: As in Pipeline B.
   - stage: refine
-    params: {ops: [close, fill_holes, remove_small], se_shape: ellipse, se_size: 3}
+    params:
+      ops: [closing, {op: remove_small_objects, min_size: 32}]
+      se_shape: ellipse
+      se_size: 5
     why: >-
-      Provisional until #23: closing reconnects broken crack segments, hole filling and
-      small-object removal clean the adaptive-threshold speckle.
+      No opening: every opening lowered IoU in the structuring-element study (#23).
+      Closing reconnects broken crack pieces (ellipse 3 / 5 / 7: 0.5990 / 0.6006 / 0.6012
+      with removal at 32 px); 7 adds only 0.0006, well below the standard error (~0.008),
+      so the smaller element keeps the crack shape. Removing 8-connected objects under
+      32 px clears the adaptive-threshold speckle: 32 px is the largest size that leaves
+      no cracked dev image empty (64 px: 1 empty, 128: 2, 256: 6-7). Hole filling adds
+      only 0.004 IoU and 3.4 s per image, so it is not used.

@@ -287,6 +287,9 @@ def run(
     wall = time.perf_counter() - start
 
     stage_seconds = pipeline.stage_seconds()
+    threshold = float(defaults["decision"]["inspect_if_crack_area_percent_above"])
+    table["decision"] = np.where(table["crack_area_percent"] > threshold,
+                                 "inspect", "no action")
     results = Path(defaults["experiments"]["results_dir"]) / "pipelines"
     results.mkdir(parents=True, exist_ok=True)
     table.to_csv(results / f"{pipeline.name}_{split}_per_image.csv", index=False)
@@ -296,6 +299,8 @@ def run(
         "mean_dice": float(table["dice"].mean()),
         "time_per_image_s": float(table["time_s"].mean()),
         "wall_per_image_s": wall / len(table),
+        # Every dev/test image contains a crack, so this is the share of missed cracks.
+        "no_action_rate": float((table["decision"] == "no action").mean()),
         **{f"time_{key}_s": value for key, value in stage_seconds.items()},
     }
     if log:
@@ -335,7 +340,7 @@ def main() -> None:
     result = run(args.config, args.split, author=args.author, log=not args.no_log)
     print(f"{result['name']} on {args.split} ({result['images']} images): "
           f"IoU {result['mean_iou']:.4f} +- {result['std_iou']:.4f}, "
-          f"Dice {result['mean_dice']:.4f}")
+          f"Dice {result['mean_dice']:.4f}, no action for {result['no_action_rate']:.1%}")
     print(f"best {result['best_image']} ({result['best']:.4f}), "
           f"worst {result['worst_image']} ({result['worst']:.4f})")
     print(f"pipeline {result['time_per_image_s']:.4f} s/image, with loading "
