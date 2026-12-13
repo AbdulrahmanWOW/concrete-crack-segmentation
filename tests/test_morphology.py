@@ -30,6 +30,7 @@ def test_numpy_erosion_matches_opencv_and_hand_example():
     assert np.array_equal(actual, expected)
     assert np.array_equal(actual, reference)
 
+
 def test_numpy_dilation_matches_opencv_and_hand_example():
     mask = np.zeros((5, 5), dtype=np.uint8)
     mask[2, 2] = 1
@@ -73,6 +74,7 @@ def test_hole_filling_matches_scipy_and_hand_worked_example():
     reference = ndimage.binary_fill_holes(mask).astype(np.uint8)
     assert np.array_equal(actual, expected)
     assert np.array_equal(actual, reference)
+
 
 def test_remove_small_objects_keeps_large_component():
     mask = np.zeros((8, 8), dtype=np.uint8)
