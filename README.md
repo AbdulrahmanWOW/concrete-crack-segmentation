@@ -66,9 +66,9 @@ Development-set results until the final evaluation. All numbers are reproducible
 |---|---|---|---|---|
 | Trivial baseline (threshold 127) | 0.4493 | 0.1852 | 0.5933 | 0.0003 s |
 | Simple baseline (Otsu + 3×3 opening) | 0.0632 | 0.1354 | 0.0986 | 0.0012 s |
-| Pipeline A | – | – | – | – |
-| Pipeline B | – | – | – | – |
-| Pipeline C | – | – | – | – |
+| Pipeline A: Gaussian 3×3 → global 127 | 0.4617 | 0.1929 | 0.6034 | 0.044 s |
+| Pipeline B: median 3×3 → Gaussian 3×3 → adaptive mean (151, C = 30) | **0.5794** | 0.1271 | **0.7248** | 0.143 s |
+| Pipeline C: B + morphology (#23) | – | – | – | – |
 
 Baselines use 311 development pairs at 1/4 scale, with the image and its mask loaded at
 the same scale and never resized to fit each other. Trivial threshold IoU ranges from
@@ -88,6 +88,30 @@ Otsu marks an average 43.8% of pixels as crack before opening and 38.7%
 afterward; 116 of 311 images exceed 50% before opening. This points to the
 threshold classifying large background regions as crack. Opening reduces the
 area but does not resolve the threshold error.
+
+### Pipelines A and B (development split only)
+
+Each pipeline is a list of stages in `configs/pipeline_<x>.yaml`, run by `src/pipeline.py`
+from the stage entry points `enhance`, `denoise`, `segment` and (Pipeline C) `refine`;
+every parameter and the reason for it is in the config. Block diagrams with the data type
+and range between stages are in `report/figures/`. Time / image above is the pipeline
+alone; with JPEG loading it is about 0.2 s (A) and 0.3 s (B), so the 134-image test set
+takes well under a minute.
+
+The stage studies tuned one stage at a time, but chained stages interact, so
+`python -m src.pipeline_study` scored 79 whole pipelines on all 311 development pairs
+(results in `experiments/results/pipelines/study_summary.csv`, every run in
+`experiments/log.csv`). Each chosen setting lies inside its grid:
+
+- **A:** Gaussian σ 0.8 beat 0.5 and 1.2, and threshold 127 beat 117 and 137. Smoothing
+  adds 0.012 IoU over the threshold-only baseline (0.4493).
+- **B:** the 3×3 median and the Gaussian both help (0.5466 without the Gaussian at the
+  same threshold). The adaptive mean threshold peaks at block 151 (101: 0.5768, 201:
+  0.5782) and C = 30 (25: 0.5526, 40: 0.5628). A block much larger than the
+  segmentation study's best (31) works because the median and Gaussian already remove
+  the fine texture; the 151 px window (a fifth of the image height) still follows the
+  uneven illumination. B raises the worst image from 0.014 to 0.177 IoU and cuts the
+  spread from 0.19 to 0.13.
 
 ### Enhancement study (development split only)
 
@@ -196,7 +220,10 @@ python -m src.baselines --study-only                 # resolution/gray study, al
 python -m src.baselines --skip-dev-study             # baselines on dev set (1/4 scale)
 python -m src.baselines                              # both (the dev study takes ~7 min)
 python -m src.enhancement --comparison --study-dev   # enhancement figure + logged dev study
-python -m src.evaluate --config configs/final.yaml --split test   # (planned) final test metrics
+python -m src.pipeline_study                         # pipeline A/B study on dev (~4 min)
+python -m src.pipeline --config configs/pipeline_b.yaml --split dev   # one pipeline on dev
+python -m src.pipeline --config configs/pipeline_b.yaml --diagram     # block diagram
+python -m src.pipeline --config configs/pipeline_c.yaml --split test --final  # final test, once
 python -m src.run_pipeline path/to/image.jpg        # (planned) full pipeline on one image
 python app/app.py                                   # (planned) demo
 ```

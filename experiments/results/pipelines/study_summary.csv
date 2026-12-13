@@ -1,0 +1,80 @@
+pipeline,stages,images,mean_iou,std_iou,mean_dice,time_per_image_s
+pipeline_a,"enhance: gaussian (kernel_size=3, sigma=0.8) -> segment: global (threshold=127)",311,0.4616956111062658,0.19285162594796665,0.6033792858440009,0.043644141800652674
+pipeline_a,"enhance: gaussian (kernel_size=3, sigma=1.2) -> segment: global (threshold=127)",311,0.46120244225290696,0.1944790461950718,0.602451780878948,0.04371958810287771
+pipeline_a,"enhance: gaussian (kernel_size=3, sigma=0.5) -> segment: global (threshold=127)",311,0.4585889375537872,0.18879945447376761,0.6014425886717023,0.044145312861735675
+pipeline_a,"enhance: gaussian (kernel_size=3, sigma=1.2) -> segment: global (threshold=137)",311,0.4515704478534587,0.2183703761983987,0.5857916670772091,0.04371751189710472
+pipeline_a,"enhance: gaussian (kernel_size=3, sigma=0.8) -> segment: global (threshold=137)",311,0.44768795715110377,0.216333294519581,0.5825634733490479,0.04364282186495171
+pipeline_a,"enhance: gaussian (kernel_size=3, sigma=0.5) -> segment: global (threshold=117)",311,0.44284025386264475,0.16599568869570464,0.5927217072423546,0.04444399389068105
+pipeline_a,"enhance: gaussian (kernel_size=3, sigma=0.8) -> segment: global (threshold=117)",311,0.4324796216806334,0.16918424753615513,0.5816275272790536,0.04381309678454483
+pipeline_a,"enhance: gaussian (kernel_size=3, sigma=0.5) -> segment: global (threshold=137)",311,0.43136831613774385,0.21019958752050222,0.5680597090832539,0.044144957877792976
+pipeline_a,"enhance: gaussian (kernel_size=3, sigma=1.2) -> segment: global (threshold=117)",311,0.4271553264655361,0.17015991357576463,0.5760010384476626,0.043895734083614794
+pipeline_b,"denoise: median (ksize=3) -> enhance: gaussian (kernel_size=3, sigma=0.8) -> segment: adaptive_mean (block_size=151, c=30)",311,0.5793744335516993,0.12707953973936906,0.7248131154506462,0.14151246913182872
+pipeline_b,"denoise: median (ksize=3) -> enhance: gaussian (kernel_size=3, sigma=0.8) -> segment: adaptive_mean (block_size=201, c=30)",311,0.5781722598039517,0.13163599032880385,0.7231742445826451,0.1416196980707533
+pipeline_b,"denoise: median (ksize=3) -> enhance: gaussian (kernel_size=3, sigma=0.8) -> segment: adaptive_mean (block_size=101, c=30)",311,0.5767653466766081,0.12237745753795064,0.7233115626192401,0.14140752861738531
+pipeline_b,"denoise: median (ksize=3) -> enhance: gaussian (kernel_size=3, sigma=0.8) -> segment: adaptive_mean (block_size=301, c=40)",311,0.5742352286284568,0.13922889479584422,0.7181130614533839,0.1421129032154395
+pipeline_b,"denoise: median (ksize=3) -> enhance: gaussian (kernel_size=3, sigma=0.8) -> segment: adaptive_mean (block_size=301, c=30)",311,0.5717951457695606,0.13918217135956518,0.7167476232887263,0.14208810739550848
+pipeline_b,"denoise: median (ksize=3) -> enhance: gaussian (kernel_size=3, sigma=0.8) -> segment: adaptive_mean (block_size=201, c=40)",311,0.5693207216783304,0.13681972660888125,0.714419777549217,0.1416114781350554
+pipeline_b,"denoise: median (ksize=3) -> enhance: gaussian (kernel_size=3, sigma=0.8) -> segment: adaptive_mean (block_size=71, c=30)",311,0.5681945646732163,0.11809480035117843,0.7167970604417605,0.14137951897108617
+pipeline_b,"denoise: median (ksize=3) -> enhance: gaussian (kernel_size=3, sigma=0.8) -> segment: adaptive_mean (block_size=151, c=40)",311,0.5628152843414667,0.1354325772797246,0.7091970779312304,0.14150096302253856
+pipeline_b,"denoise: median (ksize=3) -> segment: adaptive_mean (block_size=301, c=40)",311,0.5608025919312228,0.12175724284543883,0.7101408362857113,0.09916943569131656
+pipeline_b,"denoise: median (ksize=3) -> segment: adaptive_mean (block_size=201, c=40)",311,0.55863356143607,0.11893004056577415,0.7087243687182699,0.09868910546622907
+pipeline_b,"denoise: median (ksize=3) -> enhance: gaussian (kernel_size=3, sigma=0.8) -> segment: adaptive_mean (block_size=101, c=25)",311,0.5580345120965854,0.12830587514569322,0.7071140406667946,0.14140928745982645
+pipeline_b,"denoise: median (ksize=3) -> enhance: gaussian (kernel_size=3, sigma=0.8) -> segment: adaptive_mean (block_size=71, c=25)",311,0.5574170832706559,0.12220629646548557,0.7074554808342312,0.1413815543408322
+pipeline_b,"denoise: median (ksize=3) -> segment: adaptive_mean (block_size=151, c=40)",311,0.5545938616238667,0.11736314888014288,0.7055540673925182,0.0985700752411594
+pipeline_b,"denoise: median (ksize=3) -> enhance: gaussian (kernel_size=3, sigma=0.8) -> segment: adaptive_mean (block_size=51, c=30)",311,0.5537721921331571,0.11370553446719038,0.705289970755446,0.14139374244373606
+pipeline_b,"denoise: median (ksize=3) -> enhance: gaussian (kernel_size=3, sigma=0.8) -> segment: adaptive_mean (block_size=151, c=25)",311,0.5525802068472626,0.13563286328926785,0.7013932231197941,0.14150582990354177
+pipeline_b,"denoise: median (ksize=3) -> enhance: gaussian (kernel_size=3, sigma=0.8) -> segment: adaptive_mean (block_size=51, c=25)",311,0.5512384786356526,0.11562750685148618,0.7031301666646808,0.14137561575563734
+pipeline_b,"denoise: median (ksize=3) -> enhance: gaussian (kernel_size=3, sigma=0.8) -> segment: adaptive_mean (block_size=101, c=40)",311,0.5485017916374837,0.13262717660034115,0.6975312723468763,0.14139389035370864
+pipeline_b,"denoise: median (ksize=3) -> segment: adaptive_mean (block_size=101, c=30)",311,0.5465955054081834,0.113752273911907,0.6995148473060128,0.0984809790996551
+pipeline_b,"denoise: median (ksize=3) -> segment: adaptive_mean (block_size=151, c=30)",311,0.5465885124667152,0.11888521744073596,0.6988167728892616,0.09858439099678587
+pipeline_b,"denoise: median (ksize=3) -> enhance: gaussian (kernel_size=3, sigma=0.8) -> segment: adaptive_mean (block_size=201, c=25)",311,0.5461896059309088,0.14145606619064036,0.6949785115951964,0.14160726881028754
+pipeline_b,"denoise: median (ksize=3) -> segment: adaptive_mean (block_size=101, c=40)",311,0.544390789594735,0.11497630909502292,0.697218615937892,0.09846505530546988
+pipeline_b,"denoise: median (ksize=3) -> segment: adaptive_mean (block_size=201, c=30)",311,0.5443774770588172,0.12363648929737661,0.6962442591610142,0.09869158070739668
+pipeline_b,"denoise: median (ksize=3) -> segment: adaptive_mean (block_size=71, c=30)",311,0.5417475000141599,0.10893619532583922,0.6960069508334255,0.09844441607717808
+pipeline_b,"denoise: median (ksize=3) -> segment: adaptive_mean (block_size=301, c=30)",311,0.5373451764944298,0.13118530875059983,0.6890170460433697,0.09916945787780959
+pipeline_b,"denoise: median (ksize=3) -> segment: adaptive_mean (block_size=51, c=30)",311,0.5321004542014222,0.10340581167503793,0.6883985606153998,0.09844636881028374
+pipeline_b,"denoise: median (ksize=3) -> segment: adaptive_mean (block_size=301, c=50)",311,0.5313999710978421,0.1326147269672739,0.6829615951672077,0.09918811125402399
+pipeline_b,"denoise: median (ksize=3) -> enhance: gaussian (kernel_size=3, sigma=0.8) -> segment: adaptive_mean (block_size=301, c=25)",311,0.5312857498243766,0.14958385964674623,0.680624576535353,0.14209318617364916
+pipeline_b,"denoise: median (ksize=3) -> segment: adaptive_mean (block_size=71, c=40)",311,0.5305743828576762,0.11207212230264996,0.685693640531987,0.09845022893890068
+pipeline_b,"denoise: median (ksize=3) -> enhance: gaussian (kernel_size=3, sigma=0.8) -> segment: adaptive_mean (block_size=71, c=40)",311,0.5300132828156909,0.12918586819169547,0.682111606607394,0.1413797495176991
+pipeline_b,"denoise: median (ksize=3) -> enhance: gaussian (kernel_size=3, sigma=0.8) -> segment: adaptive_mean (block_size=31, c=25)",311,0.526309973980628,0.10436345210887585,0.683151961749696,0.14133873665598115
+pipeline_b,"denoise: median (ksize=3) -> segment: adaptive_mean (block_size=201, c=50)",311,0.523652968187829,0.13125856738767497,0.6763861386016311,0.09868722829583533
+pipeline_b,"denoise: median (ksize=3) -> enhance: gaussian (kernel_size=3, sigma=0.8) -> segment: adaptive_mean (block_size=301, c=50)",311,0.5233072772376356,0.1513600573119817,0.6717307721613578,0.14211778874598688
+pipeline_b,"denoise: median (ksize=3) -> segment: adaptive_mean (block_size=71, c=25)",311,0.5169951535491084,0.11869866214490535,0.6731998105001837,0.09844372090032752
+pipeline_b,"denoise: median (ksize=3) -> segment: adaptive_mean (block_size=151, c=50)",311,0.5160083455568225,0.13002087561108452,0.66980355046199,0.09857984405145216
+pipeline_b,"denoise: median (ksize=3) -> segment: adaptive_mean (block_size=101, c=25)",311,0.5158759759943089,0.12469207964790965,0.6713227187334094,0.09846940064310575
+pipeline_b,"denoise: median (ksize=3) -> enhance: gaussian (kernel_size=3, sigma=0.8) -> segment: adaptive_mean (block_size=31, c=30)",311,0.5154925240902277,0.1061595565880373,0.6731757530514466,0.1413431157556249
+pipeline_b,"denoise: median (ksize=3) -> segment: adaptive_mean (block_size=51, c=25)",311,0.5137588063121736,0.11207453567672152,0.671265937676551,0.0984304090032243
+pipeline_b,"denoise: median (ksize=3) -> enhance: gaussian (kernel_size=3, sigma=0.8) -> segment: adaptive_mean (block_size=51, c=20)",311,0.5133076382437314,0.13062235635375083,0.668032631467167,0.1413748794212432
+pipeline_b,"denoise: median (ksize=3) -> enhance: gaussian (kernel_size=3, sigma=0.8) -> segment: adaptive_mean (block_size=201, c=50)",311,0.5124372802072592,0.14939146871170408,0.6624299442797795,0.1416095784566096
+pipeline_b,"denoise: median (ksize=3) -> segment: adaptive_mean (block_size=51, c=40)",311,0.5122676864283526,0.10838447801619258,0.6700860363318211,0.09843043569133594
+pipeline_b,"denoise: median (ksize=3) -> enhance: gaussian (kernel_size=3, sigma=0.8) -> segment: adaptive_mean (block_size=71, c=20)",311,0.5103199399669911,0.13785079241614778,0.6641644756352578,0.1414071790996754
+pipeline_b,"denoise: median (ksize=3) -> segment: adaptive_mean (block_size=151, c=25)",311,0.5101636288535228,0.1312658338296377,0.6651871735170481,0.09858366173634209
+pipeline_b,"denoise: median (ksize=3) -> enhance: gaussian (kernel_size=3, sigma=0.8) -> segment: adaptive_mean (block_size=31, c=20)",311,0.5064024585761573,0.11583441182796356,0.6641271405573242,0.14143756141480346
+pipeline_b,"denoise: median (ksize=3) -> enhance: gaussian (kernel_size=3, sigma=0.8) -> segment: adaptive_mean (block_size=51, c=40)",311,0.5059917895489595,0.12501241495581358,0.6614606934483215,0.14137618713829078
+pipeline_b,"denoise: median (ksize=3) -> segment: adaptive_mean (block_size=31, c=30)",311,0.5050209540162209,0.09427716980596353,0.6656702624345737,0.09842388585208946
+pipeline_b,"denoise: median (ksize=3) -> segment: adaptive_mean (block_size=201, c=25)",311,0.5038079359229379,0.13655813432030162,0.6585590599861713,0.09868263118970913
+pipeline_b,"denoise: median (ksize=3) -> enhance: gaussian (kernel_size=3, sigma=0.8) -> segment: adaptive_mean (block_size=151, c=50)",311,0.5023984384802351,0.14748001236263467,0.6537250582576031,0.14150951639872375
+pipeline_b,"denoise: median (ksize=3) -> enhance: gaussian (kernel_size=3, sigma=0.8) -> segment: adaptive_mean (block_size=101, c=20)",311,0.5020047947125309,0.14409499032795017,0.655571531109896,0.14140194372990147
+pipeline_b,"denoise: median (ksize=3) -> segment: adaptive_mean (block_size=101, c=50)",311,0.5008962110330061,0.12716532801966862,0.6566668995431115,0.09847761318329427
+pipeline_b,"denoise: median (ksize=3) -> segment: adaptive_mean (block_size=31, c=25)",311,0.49768766431822453,0.09985842762862207,0.6584772497284962,0.09843245980707348
+pipeline_b,"denoise: median (ksize=3) -> segment: adaptive_mean (block_size=301, c=25)",311,0.48985482861590995,0.14404462797506745,0.6444282268347586,0.09915238167204413
+pipeline_b,"denoise: median (ksize=3) -> enhance: gaussian (kernel_size=3, sigma=0.8) -> segment: adaptive_mean (block_size=151, c=20)",311,0.4879518323317699,0.1503470802459509,0.6414946202982563,0.14151499839228793
+pipeline_b,"denoise: median (ksize=3) -> enhance: gaussian (kernel_size=3, sigma=0.8) -> segment: adaptive_mean (block_size=101, c=50)",311,0.48336302030011735,0.14350373997854793,0.6369708212108233,0.14140293890676997
+pipeline_b,"denoise: median (ksize=3) -> segment: adaptive_mean (block_size=71, c=50)",311,0.4827388940294348,0.12348712502051719,0.6405713267502554,0.09847105434083837
+pipeline_b,"denoise: median (ksize=3) -> enhance: gaussian (kernel_size=3, sigma=0.8) -> segment: adaptive_mean (block_size=201, c=20)",311,0.47599834506787875,0.1546740388641485,0.6294129326954518,0.1416316000000146
+pipeline_b,"denoise: median (ksize=3) -> segment: adaptive_mean (block_size=31, c=40)",311,0.4711760358846186,0.10276546277137512,0.6333144007310143,0.09840462765274641
+pipeline_b,"denoise: median (ksize=3) -> segment: adaptive_mean (block_size=51, c=20)",311,0.4625026366743048,0.12910645156360784,0.6214044170562661,0.09845812411576026
+pipeline_b,"denoise: median (ksize=3) -> enhance: gaussian (kernel_size=3, sigma=0.8) -> segment: adaptive_mean (block_size=71, c=50)",311,0.4610796907476787,0.13843597127071852,0.6168708090794272,0.14138599003216362
+pipeline_b,"denoise: median (ksize=3) -> segment: adaptive_mean (block_size=51, c=50)",311,0.4601033525803224,0.11982700747436775,0.6198101874322847,0.0984287019292684
+pipeline_b,"denoise: median (ksize=3) -> segment: adaptive_mean (block_size=31, c=20)",311,0.4596682376071081,0.11659259493773307,0.6207701340777645,0.09852358971060915
+pipeline_b,"denoise: median (ksize=3) -> segment: adaptive_mean (block_size=71, c=20)",311,0.4591996604512755,0.13523099671369507,0.617163921189685,0.0984760057877863
+pipeline_b,"denoise: median (ksize=3) -> enhance: gaussian (kernel_size=3, sigma=0.8) -> segment: adaptive_mean (block_size=31, c=40)",311,0.4527569320889873,0.11789965767752171,0.6130103083380476,0.14135349163987607
+pipeline_b,"denoise: median (ksize=3) -> segment: adaptive_mean (block_size=101, c=20)",311,0.4519081573547011,0.14026320561918196,0.6091977477287442,0.09848518745982632
+pipeline_b,"denoise: median (ksize=3) -> enhance: gaussian (kernel_size=3, sigma=0.8) -> segment: adaptive_mean (block_size=301, c=20)",311,0.45107085465569036,0.16081661361562416,0.6041135249840309,0.1421150707395632
+pipeline_b,"denoise: median (ksize=3) -> segment: adaptive_mean (block_size=151, c=20)",311,0.43990413531944844,0.14527072983802833,0.5964570079693641,0.09859407684886465
+pipeline_b,"denoise: median (ksize=3) -> enhance: gaussian (kernel_size=3, sigma=0.8) -> segment: adaptive_mean (block_size=51, c=50)",311,0.43340648499483164,0.13279716519397464,0.5909288613976232,0.14137563022509267
+pipeline_b,"denoise: median (ksize=3) -> segment: adaptive_mean (block_size=201, c=20)",311,0.42950804640932205,0.14854360276717526,0.5853973680225807,0.09875485337618196
+pipeline_b,"denoise: median (ksize=3) -> segment: adaptive_mean (block_size=31, c=50)",311,0.4113485687061243,0.11547693996607501,0.5723115650046465,0.09841944437295745
+pipeline_b,"denoise: median (ksize=3) -> segment: adaptive_mean (block_size=301, c=20)",311,0.40787226937779897,0.15308886218591433,0.5622837644231694,0.09918423826364882
+pipeline_b,"denoise: median (ksize=3) -> enhance: gaussian (kernel_size=3, sigma=0.8) -> segment: adaptive_mean (block_size=31, c=50)",311,0.37424631192374336,0.1234395921774359,0.5314942149267953,0.14134168938906125

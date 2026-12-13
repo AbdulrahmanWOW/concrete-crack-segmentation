@@ -1,0 +1,19 @@
+# Pipeline A: spatial enhancement + global threshold.
+# Run: python -m src.pipeline --config configs/pipeline_a.yaml --split dev
+# Shared settings (working scale, split, log) come from configs/default.yaml.
+name: pipeline_a
+description: Gaussian 3x3 smoothing, then the global dark-pixel threshold.
+stages:
+  - stage: enhance
+    method: gaussian
+    params: {kernel_size: 3, sigma: 0.8}
+    why: >-
+      Best smoothing in the 3/5/7 kernel study (#20). Cracks are 2-5 px wide at 1/4 scale,
+      so larger kernels blur them away. sigma 0.8 (OpenCV's default for 3x3) beat 0.5 and
+      1.2 in the pipeline study (dev IoU 0.4617 vs 0.4586 and 0.4612).
+  - stage: segment
+    method: global
+    params: {threshold: 127}
+    why: >-
+      Cracks are darker than the background in every dev image (01_image_analysis). 127 is
+      the best fixed cutoff on dev with or without smoothing; 117 and 137 score lower.

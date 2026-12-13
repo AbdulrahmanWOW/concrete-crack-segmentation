@@ -1,7 +1,349 @@
-"""Baselines and Pipelines A, B and C.
+"""Pipelines A, B and C, built from the stage entry points and driven by ``configs/``.
 
-Owners: Data and Baseline Engineer (baselines), Tech Lead (integration).
+Owner: Tech Lead (integration).
 
-Each pipeline takes a grayscale ``uint8`` image and returns a binary ``uint8`` 0/1
-crack mask. Parameters come from the files in ``configs/``.
+A pipeline is an ordered list of stages read from ``configs/pipeline_<x>.yaml``. Each stage
+calls one entry point:
+
+==========  ======================================  ==================================
+Stage       Entry point                             Input -> output
+==========  ======================================  ==================================
+enhance     ``src.enhancement.enhance``             gray uint8 [0, 255] -> same
+denoise     ``src.restoration.denoise``             gray uint8 [0, 255] -> same
+segment     ``src.segmentation.segment``            gray uint8 [0, 255] -> mask uint8 {0, 1}
+refine      ``src.morphology.refine`` (#23)         mask uint8 {0, 1} -> same
+==========  ======================================  ==================================
+
+Gray stages come first, then exactly one ``segment``, then any ``refine`` stages, so every
+pipeline maps a grayscale ``uint8`` image to a binary ``uint8`` 0/1 crack mask of the same
+shape. The type and range between stages are checked on every call. Each call adds the
+time spent in every stage to :attr:`Pipeline.timings`.
+
+Run a pipeline on the development split and log it with ``src.evaluate.log_run``::
+
+    python -m src.pipeline --config configs/pipeline_a.yaml --split dev
+    python -m src.pipeline --config configs/pipeline_a.yaml --diagram
+
+The test split is refused unless ``--final`` is given: it is used once, for the final
+evaluation.
 """
+from __future__ import annotations
+
+import argparse
+import importlib
+import time
+from collections import defaultdict
+from dataclasses import dataclass, field
+from functools import lru_cache
+from pathlib import Path
+from typing import Callable
+
+import numpy as np
+import yaml
+
+GRAY_STAGES = ("enhance", "denoise")
+MASK_STAGES = ("refine",)
+STAGES = GRAY_STAGES + ("segment",) + MASK_STAGES
+_ENTRY_POINTS = {
+    "enhance": ("src.enhancement", "enhance"),
+    "denoise": ("src.restoration", "denoise"),
+    "segment": ("src.segmentation", "segment"),
+    "refine": ("src.morphology", "refine"),
+}
+CONFIG_DIR = Path(__file__).resolve().parent.parent / "configs"
+StageFunction = Callable[..., np.ndarray]
+
+
+@dataclass(frozen=True)
+class Stage:
+    """One configured step: the stage name, its method (if any) and its parameters."""
+
+    name: str
+    method: str | None = None
+    params: dict = field(default_factory=dict)
+
+    @property
+    def label(self) -> str:
+        """Short text such as ``segment: global (threshold=127)``."""
+        details = ", ".join(f"{key}={value}" for key, value in self.params.items())
+        head = f"{self.name}: {self.method}" if self.method else self.name
+        return f"{head} ({details})" if details else head
+
+
+def resolve_stage(name: str) -> StageFunction:
+    """Return the entry point of a stage, importing its module on first use."""
+    if name not in _ENTRY_POINTS:
+        raise ValueError(f"Unknown stage {name!r}; expected one of {STAGES}")
+    module_name, function_name = _ENTRY_POINTS[name]
+    module = importlib.import_module(module_name)
+    function = getattr(module, function_name, None)
+    if function is None:
+        raise NotImplementedError(
+            f"{module_name}.{function_name} does not exist yet; the {name!r} stage "
+            "arrives with the morphology work package (#23)"
+        )
+    return function
+
+
+def _check_order(stages: list[Stage]) -> None:
+    names = [stage.name for stage in stages]
+    unknown = [name for name in names if name not in STAGES]
+    if unknown:
+        raise ValueError(f"Unknown stage(s) {unknown}; expected one of {STAGES}")
+    if names.count("segment") != 1:
+        raise ValueError("A pipeline needs exactly one 'segment' stage")
+    split = names.index("segment")
+    if any(name not in GRAY_STAGES for name in names[:split]):
+        raise ValueError("Only enhance/denoise stages may come before 'segment'")
+    if any(name not in MASK_STAGES for name in names[split + 1:]):
+        raise ValueError("Only refine stages may come after 'segment'")
+
+
+def _check_gray(image: np.ndarray, shape: tuple[int, ...], where: str) -> None:
+    if image.dtype != np.uint8 or image.shape != shape:
+        raise TypeError(
+            f"{where} must return a uint8 image of shape {shape}, "
+            f"got {image.dtype} {image.shape}"
+        )
+
+
+def _check_mask(mask: np.ndarray, shape: tuple[int, ...], where: str) -> None:
+    _check_gray(mask, shape, where)
+    if mask.size and mask.max() > 1:
+        raise ValueError(f"{where} must return a 0/1 mask, got values up to {mask.max()}")
+
+
+class Pipeline:
+    """Callable chain of stages: gray ``uint8`` image in, ``uint8`` 0/1 crack mask out.
+
+    Args:
+        name: pipeline name used in logs, file names and diagrams.
+        stages: the stages in order (see the module docstring for the allowed order).
+        functions: optional stage-name -> function mapping; tests use it to run the
+            chain with stand-in stages. By default the real entry points are imported.
+    """
+
+    def __init__(
+        self,
+        name: str,
+        stages: list[Stage],
+        functions: dict[str, StageFunction] | None = None,
+    ) -> None:
+        _check_order(stages)
+        self.name = name
+        self.stages = list(stages)
+        lookup = functions or {}
+        self._functions = [lookup.get(s.name) or resolve_stage(s.name) for s in stages]
+        self.timings: dict[str, list[float]] = defaultdict(list)
+
+    def __call__(self, gray: np.ndarray) -> np.ndarray:
+        image = np.asarray(gray)
+        if image.ndim != 2:
+            raise ValueError(f"{self.name} expects a 2-D grayscale image, got {image.shape}")
+        _check_gray(image, image.shape, f"{self.name} input")
+        shape = image.shape
+        for index, (stage, function) in enumerate(zip(self.stages, self._functions)):
+            start = time.perf_counter()
+            if stage.method is None:
+                image = function(image, **stage.params)
+            else:
+                image = function(image, stage.method, **stage.params)
+            self.timings[f"{index}_{stage.name}"].append(time.perf_counter() - start)
+            where = f"{self.name} stage {index} ({stage.label})"
+            if stage.name in GRAY_STAGES:
+                _check_gray(image, shape, where)
+            else:
+                _check_mask(image, shape, where)
+        return image
+
+    def stage_seconds(self) -> dict[str, float]:
+        """Mean seconds per image for each stage, keyed ``<index>_<stage>``."""
+        return {key: float(np.mean(values)) for key, values in self.timings.items()}
+
+
+def load_config(path: str | Path) -> dict:
+    """Read a pipeline config and the shared ``default.yaml`` next to it.
+
+    Returns the pipeline config with the shared settings under the key ``defaults``.
+    """
+    path = Path(path)
+    config = yaml.safe_load(path.read_text(encoding="utf-8"))
+    for key in ("name", "stages"):
+        if key not in config:
+            raise ValueError(f"{path} has no {key!r} key")
+    defaults = path.parent / "default.yaml"
+    config["defaults"] = yaml.safe_load(defaults.read_text(encoding="utf-8"))
+    return config
+
+
+def stages_from_config(config: dict) -> list[Stage]:
+    """Turn the ``stages`` list of a config into :class:`Stage` objects."""
+    stages = []
+    for entry in config["stages"]:
+        extra = set(entry) - {"stage", "method", "params", "why"}
+        if extra:
+            raise ValueError(f"Unknown keys {sorted(extra)} in stage {entry}")
+        params = dict(entry.get("params") or {})
+        stages.append(Stage(entry["stage"], entry.get("method"), params))
+    return stages
+
+
+def pipeline_from_config(path: str | Path) -> Pipeline:
+    """Build the pipeline described by a config file."""
+    config = load_config(path)
+    return Pipeline(config["name"], stages_from_config(config))
+
+
+@lru_cache(maxsize=None)
+def _named(letter: str) -> Pipeline:
+    return pipeline_from_config(CONFIG_DIR / f"pipeline_{letter}.yaml")
+
+
+def pipeline_a(gray: np.ndarray) -> np.ndarray:
+    """Pipeline A (``configs/pipeline_a.yaml``): enhancement + global threshold."""
+    return _named("a")(gray)
+
+
+def pipeline_b(gray: np.ndarray) -> np.ndarray:
+    """Pipeline B (``configs/pipeline_b.yaml``): A + noise removal + adaptive threshold."""
+    return _named("b")(gray)
+
+
+def pipeline_c(gray: np.ndarray) -> np.ndarray:
+    """Pipeline C (``configs/pipeline_c.yaml``): B + morphological refinement (#23)."""
+    return _named("c")(gray)
+
+
+def save_block_diagram(
+    name: str, stages: list[Stage], path: str | Path, scale: float
+) -> Path:
+    """Draw a pipeline as boxes, with the data type and range on every arrow.
+
+    Only the configured stages are needed, so a pipeline can be drawn before all of its
+    entry points exist.
+    """
+    _check_order(stages)
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import FancyBboxPatch
+
+    gray = f"uint8 gray, 0-255\nH x W ({scale:g} scale)"
+    mask = "uint8 mask, {0, 1}\nH x W"
+    boxes = [("Input photo", "RGB JPEG, 8-bit")]
+    boxes.append(("load_image", f"EXIF orientation,\ngrayscale,\nresize x{scale:g}"))
+    arrows = ["RGB uint8, 0-255", gray]
+    for stage in stages:
+        params = "\n".join(f"{key}={value}" for key, value in stage.params.items())
+        title = f"{stage.name}" + (f"\n{stage.method}" if stage.method else "")
+        boxes.append((title, params))
+        arrows.append(gray if stage.name in GRAY_STAGES else mask)
+    boxes.append(("Crack mask", "IoU / Dice vs\nground truth"))
+
+    width, gap = 2.3, 0.9
+    figure, axis = plt.subplots(figsize=(len(boxes) * (width + gap) * 0.62, 2.8))
+    for index, (title, body) in enumerate(boxes):
+        x = index * (width + gap)
+        colour = "#dbe9f6" if 0 < index < len(boxes) - 1 else "#eeeeee"
+        axis.add_patch(FancyBboxPatch((x, 0), width, 1.6, boxstyle="round,pad=0.05",
+                                      facecolor=colour, edgecolor="#333333"))
+        axis.text(x + width / 2, 1.2, title, ha="center", va="center", fontsize=9,
+                  fontweight="bold")
+        axis.text(x + width / 2, 0.5, body, ha="center", va="center", fontsize=7.5)
+        if index < len(arrows):
+            axis.annotate("", xy=(x + width + gap, 0.8), xytext=(x + width, 0.8),
+                          arrowprops={"arrowstyle": "->", "lw": 1.2})
+            axis.text(x + width + gap / 2, 1.95, arrows[index], ha="center", va="bottom",
+                      fontsize=6.5, color="#1f4e79")
+    axis.set_xlim(-0.2, len(boxes) * (width + gap) - gap + 0.2)
+    axis.set_ylim(-0.2, 2.6)
+    axis.axis("off")
+    axis.set_title(f"{name}: data type and range between stages", fontsize=10)
+    destination = Path(path)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    figure.savefig(destination, dpi=150, bbox_inches="tight")
+    plt.close(figure)
+    return destination
+
+
+def run(
+    config_path: str | Path,
+    split: str = "dev",
+    *,
+    author: str | None = None,
+    log: bool = True,
+) -> dict[str, object]:
+    """Evaluate a configured pipeline on a split, save per-image scores, log the run."""
+    import pandas as pd
+
+    from src.evaluate import evaluate, log_run
+
+    config = load_config(config_path)
+    defaults = config["defaults"]
+    scale = float(defaults["data"]["working_scale"])
+    pipeline = Pipeline(config["name"], stages_from_config(config))
+    manifest = Path(defaults["data"]["splits_dir"]) / f"{split}.txt"
+
+    start = time.perf_counter()
+    table, summary = evaluate(pipeline, manifest, scale=scale)
+    wall = time.perf_counter() - start
+
+    stage_seconds = pipeline.stage_seconds()
+    results = Path(defaults["experiments"]["results_dir"]) / "pipelines"
+    results.mkdir(parents=True, exist_ok=True)
+    table.to_csv(results / f"{pipeline.name}_{split}_per_image.csv", index=False)
+    metrics = {
+        "mean_iou": float(summary["mean"]),
+        "std_iou": float(summary["std"]),
+        "mean_dice": float(table["dice"].mean()),
+        "time_per_image_s": float(table["time_s"].mean()),
+        "wall_per_image_s": wall / len(table),
+        **{f"time_{key}_s": value for key, value in stage_seconds.items()},
+    }
+    if log:
+        log_run(
+            pipeline=pipeline.name, stage="full", method=" -> ".join(
+                stage.name for stage in pipeline.stages),
+            params="; ".join(stage.label for stage in pipeline.stages) + f"; scale={scale:g}",
+            seed=defaults["split"]["seed"], time_s=wall, split=split, metrics=metrics,
+            author=author, log_path=defaults["experiments"]["log_file"],
+        )
+    return {"name": pipeline.name, "images": len(table), **metrics, **summary,
+            "per_image": pd.DataFrame(table)}
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Run a configured crack pipeline.")
+    parser.add_argument("--config", type=Path, required=True)
+    parser.add_argument("--split", choices=("dev", "test"), default="dev")
+    parser.add_argument("--final", action="store_true",
+                        help="required for --split test (the one final evaluation)")
+    parser.add_argument("--author", help="experiment author (defaults to the local user)")
+    parser.add_argument("--no-log", action="store_true", help="do not append to log.csv")
+    parser.add_argument("--diagram", action="store_true",
+                        help="only draw the block diagram into report/figures/")
+    args = parser.parse_args()
+
+    config = load_config(args.config)
+    if args.diagram:
+        scale = float(config["defaults"]["data"]["working_scale"])
+        out = Path("report/figures") / f"{config['name']}_block_diagram.png"
+        saved = save_block_diagram(config["name"], stages_from_config(config), out, scale)
+        print(f"Saved {saved}")
+        return
+    if args.split == "test" and not args.final:
+        parser.error("the test split is used once, for the final evaluation: add --final")
+
+    result = run(args.config, args.split, author=args.author, log=not args.no_log)
+    print(f"{result['name']} on {args.split} ({result['images']} images): "
+          f"IoU {result['mean_iou']:.4f} +- {result['std_iou']:.4f}, "
+          f"Dice {result['mean_dice']:.4f}")
+    print(f"best {result['best_image']} ({result['best']:.4f}), "
+          f"worst {result['worst_image']} ({result['worst']:.4f})")
+    print(f"pipeline {result['time_per_image_s']:.4f} s/image, with loading "
+          f"{result['wall_per_image_s']:.3f} s/image")
+    for key, value in result.items():
+        if key.startswith("time_") and key != "time_per_image_s":
+            print(f"  {key[5:-2]:>12}: {value:.4f} s/image")
+
+
+if __name__ == "__main__":
+    main()
