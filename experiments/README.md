@@ -63,6 +63,53 @@ equally. The table shows the best tested setting for each method.
 These are standalone segmentation scores on development data. Evaluate the
 chosen settings again after connecting the preceding pipeline stages.
 
+### In-pipeline segmentation ablations (Pipeline B reference, dev split only)
+
+Reproduce with `python -m src.segmentation_ablation --author nouramma`. Starting from
+`configs/pipeline_b.yaml` (3×3 median denoising → 3×3 Gaussian smoothing with σ = 0.8 at
+1/4 scale), only the `segment` stage changes on all 311 development pairs (summary in
+[results/segmentation_ablation/summary.csv](results/segmentation_ablation/summary.csv),
+per-image CSVs in `results/segmentation_ablation/`, and all runs in `log.csv`).
+
+#### Ablation 1: Threshold method (fixed Pipeline B preprocessing)
+
+| Setting | Mean IoU | Std | Mean Dice | Time / image | Mean area (%) |
+|---|---:|---:|---:|---:|---:|
+| `global` (threshold = 127) | 0.4508 | 0.1975 | 0.5914 | 0.102 s | 3.92 |
+| `otsu` | 0.0640 | 0.1475 | 0.0967 | 0.105 s | 45.20 |
+| `adaptive_mean` (151, C = 30, ref. B) | **0.5794** | 0.1271 | **0.7248** | 0.103 s | 1.16 |
+| `adaptive_gaussian` (151, C = 30) | 0.5676 | 0.1172 | 0.7164 | 0.137 s | 1.00 |
+| `adaptive_gaussian` (31, C = 30) | 0.4103 | 0.1014 | 0.5739 | 0.107 s | 0.60 |
+
+Adaptive mean (151, C = 30) wins inside Pipeline B (0.5794 IoU), slightly ahead of adaptive
+Gaussian at the same window (0.5676 IoU) and 34 ms/image faster; Global 127 (0.4508) fails
+under shadows and uneven illumination across photos, while Otsu (0.0640) splits the bimodal
+background illumination instead of the tiny (~1–2 %) crack class, marking 45.2 % of each
+image as crack on average.
+
+#### Ablation 2: Sobel vs LoG as the segment stage (with optional closing)
+
+| Setting | Mean IoU | Std | Mean Dice | Time / image | Mean area (%) |
+|---|---:|---:|---:|---:|---:|
+| `sobel` (threshold = 10) | 0.2127 | 0.1085 | 0.3380 | 0.118 s | 6.23 |
+| `sobel` (threshold = 20) | 0.3996 | 0.0995 | 0.5634 | 0.118 s | 1.76 |
+| `sobel` (threshold = 40) | 0.3531 | 0.1152 | 0.5102 | 0.118 s | 0.67 |
+| `log` (5×5, σ = 1.0, threshold = 2) | 0.2394 | 0.0856 | 0.3784 | 0.106 s | 3.67 |
+| `log` (5×5, σ = 1.0, threshold = 5) | 0.2796 | 0.0709 | 0.4320 | 0.106 s | 0.80 |
+| `log` (5×5, σ = 1.0, threshold = 10) | 0.0967 | 0.0703 | 0.1690 | 0.106 s | 0.13 |
+| `sobel` (20) + 5×5 ellipse closing | 0.4660 | 0.1230 | 0.6256 | 0.120 s | 2.15 |
+| `sobel` (40) + 5×5 ellipse closing | **0.4943** | 0.1562 | **0.6448** | 0.120 s | 0.89 |
+| `log` (5) + 5×5 ellipse closing | 0.4197 | 0.1089 | 0.5823 | 0.108 s | 1.13 |
+
+Both derivative detectors trail adaptive thresholding (best raw edge IoU 0.3996 for Sobel 20
+and 0.2796 for LoG 5 vs 0.5794 for adaptive mean) because derivatives fire on the two crack
+walls—producing hollow double-edge ridges that miss the dark crack interior—while LoG's
+extra 5×5 (σ = 1.0) Gaussian smoothing on top of Pipeline B's median and Gaussian stages
+attenuates thin 1–3 px cracks. Appending a 5×5 elliptical closing bridges the double-edge
+walls and boosts Sobel (40) from 0.3531 to 0.4943 IoU (and LoG 5 from 0.2796 to 0.4197),
+confirming the hollow-interior effect, yet still remains 0.085 IoU below direct local
+intensity thresholding.
+
 ## Morphology development study (Pipeline C)
 
 **Recommendation: do not apply an opening to the segmentation mask.** On all 311
