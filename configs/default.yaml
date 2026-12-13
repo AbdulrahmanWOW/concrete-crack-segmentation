@@ -16,4 +16,8 @@ experiments:
   results_dir: experiments/results
 
 decision:
-  inspect_if_crack_area_percent_above: 0.5   # below the smallest GT crack (0.86 %); check on dev
+  # Inspect if the predicted crack area is above T percent of the image. Every dev image
+  # has a crack, so T is set from Pipeline C's predicted areas to keep missed cracks rare:
+  # T = 0.05 % (~380 px at 1/4 scale) gives "no action" to 1 of 311 cracked dev images;
+  # 0.5 % would miss 23. Lower values approach the 32 px speckle filter (README).
+  inspect_if_crack_area_percent_above: 0.05

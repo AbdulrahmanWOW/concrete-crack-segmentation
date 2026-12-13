@@ -26,14 +26,18 @@ and false-alarm pixels, and unlike pixel accuracy it is not inflated by the larg
 background area. Because cracks are only a few pixels wide, IoU is harsh on one-pixel
 misalignment, so Dice/F1 is reported as a secondary metric.
 
-**Decision rule:** *inspect* if the predicted crack area is above **T = 0.5 %** of the
-image, otherwise *no action*. In the 20-image ground-truth sample
-(`experiments/ground_truth/sample_statistics.csv`) the smallest annotated crack covers
-0.86 % of the image (median 1.16 %), so T sits below every annotated crack: a missed crack
-is the more expensive error, so the threshold leans towards *inspect*. T is stored in
-`configs/default.yaml` and is checked on the development set once Pipeline C is measured.
-The dataset was built for segmentation and every sampled image contains a crack, so the
-false-alarm rate on crack-free surfaces cannot be measured here; this is a stated limitation.
+**Decision rule:** *inspect* if the predicted crack area is above **T = 0.05 %** of the
+image (about 380 pixels at the working scale, e.g. a 2-pixel-wide crack a quarter of the
+image long), otherwise *no action*. A missed crack is the more expensive error, so T is
+set from Pipeline C's predicted areas on the development set, where every image contains
+a crack: at T = 0.05 % one of the 311 images gets *no action* (image 030, which Pipeline C
+barely finds, IoU 0.03), while the first choice of 0.5 % would miss 23. The smallest
+annotated crack covers 0.39 % of its image, but the pipeline under-segments the hardest
+images, so T must sit well below that. Going lower than 0.05 % approaches the 32-pixel
+speckle filter of Pipeline C, so a few leftover specks would trigger an inspection. T is
+stored in `configs/default.yaml`. The dataset was built for segmentation and every image
+contains a crack, so the false-alarm rate on crack-free surfaces cannot be measured here;
+this is a stated limitation.
 
 ## Input and output
 
@@ -66,9 +70,9 @@ Development-set results until the final evaluation. All numbers are reproducible
 |---|---|---|---|---|
 | Trivial baseline (threshold 127) | 0.4493 | 0.1852 | 0.5933 | 0.0003 s |
 | Simple baseline (Otsu + 3×3 opening) | 0.0632 | 0.1354 | 0.0986 | 0.0012 s |
-| Pipeline A | – | – | – | – |
-| Pipeline B | – | – | – | – |
-| Pipeline C | – | – | – | – |
+| Pipeline A: Gaussian 3×3 → global 127 | 0.4617 | 0.1929 | 0.6034 | 0.044 s |
+| Pipeline B: median 3×3 → Gaussian 3×3 → adaptive mean (151, C = 30) | 0.5794 | 0.1271 | 0.7248 | 0.143 s |
+| Pipeline C: B → closing (ellipse 5) → remove objects < 32 px | **0.6006** | 0.1412 | **0.7393** | 0.158 s |
 
 Baselines use 311 development pairs at 1/4 scale, with the image and its mask loaded at
 the same scale and never resized to fit each other. Trivial threshold IoU ranges from
@@ -88,6 +92,40 @@ Otsu marks an average 43.8% of pixels as crack before opening and 38.7%
 afterward; 116 of 311 images exceed 50% before opening. This points to the
 threshold classifying large background regions as crack. Opening reduces the
 area but does not resolve the threshold error.
+
+### Pipelines A, B and C (development split only)
+
+Each pipeline is a list of stages in `configs/pipeline_<x>.yaml`, run by `src/pipeline.py`
+from the stage entry points `enhance`, `denoise`, `segment` and (Pipeline C) `refine`;
+every parameter and the reason for it is in the config. Block diagrams with the data type
+and range between stages are in `report/figures/`. Time / image above is the pipeline
+alone; with JPEG loading it is about 0.2 s (A) and 0.3 s (B, C), so the 134-image test
+set takes well under a minute.
+
+The stage studies tuned one stage at a time, but chained stages interact, so
+`python -m src.pipeline_study` scored 100 whole pipelines on all 311 development pairs
+(results in `experiments/results/pipelines/study_summary.csv`, every run in
+`experiments/log.csv`). Each chosen setting lies inside its grid:
+
+- **A:** Gaussian σ 0.8 beat 0.5 and 1.2, and threshold 127 beat 117 and 137. Smoothing
+  adds 0.012 IoU over the threshold-only baseline (0.4493).
+- **B:** the 3×3 median and the Gaussian both help (0.5466 without the Gaussian at the
+  same threshold). The adaptive mean threshold peaks at block 151 (101: 0.5768, 201:
+  0.5782) and C = 30 (25: 0.5526, 40: 0.5628). A block much larger than the
+  segmentation study's best (31) works because the median and Gaussian already remove
+  the fine texture; the 151 px window (a fifth of the image height) still follows the
+  uneven illumination. B raises the worst image from 0.014 to 0.177 IoU and cuts the
+  spread from 0.19 to 0.13.
+- **C:** B, then `refine` (#23). Every opening lowered IoU in the structuring-element
+  study, so C uses closing to reconnect broken crack pieces and small-object removal for
+  the adaptive-threshold speckle. Removing objects under 32 px adds 0.019 IoU; 32 px is the
+  largest size that leaves no cracked development image empty (64 px empties one, 256 px
+  six or seven). Closing with an ellipse of 5 adds another 0.002; size 7 adds only 0.0006
+  more, far below the standard error (about 0.008), so the smaller element is kept. Hole
+  filling adds 0.004 IoU but 3.4 s per image, because thin cracks rarely enclose
+  background, so it is not used. C has the best mean IoU and Dice. Its trade-off: one
+  image (030) that B finds weakly shrinks below T after the speckle removal, so C gives
+  *no action* for 1 of 311 cracked images and B for none.
 
 ### Enhancement study (development split only)
 
@@ -196,7 +234,10 @@ python -m src.baselines --study-only                 # resolution/gray study, al
 python -m src.baselines --skip-dev-study             # baselines on dev set (1/4 scale)
 python -m src.baselines                              # both (the dev study takes ~7 min)
 python -m src.enhancement --comparison --study-dev   # enhancement figure + logged dev study
-python -m src.evaluate --config configs/final.yaml --split test   # (planned) final test metrics
+python -m src.pipeline_study                         # pipeline A/B/C study on dev (~25 min)
+python -m src.pipeline --config configs/pipeline_b.yaml --split dev   # one pipeline on dev
+python -m src.pipeline --config configs/pipeline_b.yaml --diagram     # block diagram
+python -m src.pipeline --config configs/pipeline_c.yaml --split test --final  # final test, once
 python -m src.run_pipeline path/to/image.jpg        # (planned) full pipeline on one image
 python app/app.py                                   # (planned) demo
 ```
