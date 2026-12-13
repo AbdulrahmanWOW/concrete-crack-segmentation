@@ -12,6 +12,7 @@ from typing import Callable
 import yaml
 import cv2
 import numpy as np
+from scipy import ndimage
 
 from src.data import load_image, load_mask, read_split
 from src.metrics import dice, iou
@@ -96,6 +97,7 @@ def fill_holes_numpy(mask: np.ndarray) -> np.ndarray:
             break
         reachable = expanded
     return (~reachable.astype(bool)).astype(np.uint8)
+
 
 def remove_small_objects_numpy(mask: np.ndarray, min_size: int = 8) -> np.ndarray:
     """Remove 8-connected foreground components smaller than min_size pixels."""
