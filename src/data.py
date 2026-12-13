@@ -175,8 +175,10 @@ def area_downscale(image: np.ndarray, factor: int) -> np.ndarray:
 
     Returns:
         Array of shape ``(H // factor, W // factor)``. ``uint8`` input gives ``uint8``
-        0-255, rounded half up as OpenCV does (``floor(mean + 0.5)``); floating-point
-        input keeps its dtype and is not rounded.
+        0-255, rounded to nearest the way OpenCV does: an exact half goes up for
+        ``factor == 2`` (OpenCV's fast path ``(sum + 2) >> 2``) and to the even value for
+        other factors (a block mean of 2.5 gives 2, 3.5 gives 4). Floating-point input
+        keeps its dtype and is not rounded.
     """
     array = np.asarray(image)
     if array.ndim != 2:
