@@ -108,7 +108,9 @@ The stage studies tuned one stage at a time, but chained stages interact, so
 `experiments/log.csv`). Each chosen setting lies inside its grid:
 
 - **A:** Gaussian σ 0.8 beat 0.5 and 1.2, and threshold 127 beat 117 and 137. Smoothing
-  adds 0.012 IoU over the threshold-only baseline (0.4493).
+  adds 0.012 IoU over the threshold-only baseline (0.4493). The gain is small and not
+  uniform: image by image, A beats the trivial baseline on 209 of 311 development images
+  and loses on 102 (by up to 0.18 IoU). It beats Otsu + opening on 295 of 311.
 - **B:** the 3×3 median and the Gaussian both help (0.5466 without the Gaussian at the
   same threshold). The adaptive mean threshold peaks at block 151 (101: 0.5768, 201:
   0.5782) and C = 30 (25: 0.5526, 40: 0.5628). A block much larger than the
@@ -210,7 +212,10 @@ edges for the gradient and Laplacian stages. The pipeline keeps all 256 levels, 
 Per-image and summary values are in
 `experiments/results/resolution_gray_level_dev_per_image.csv` and
 `experiments/results/resolution_gray_level_dev_summary.csv`. The one-image figure is
-`experiments/results/image_study/study_comparison.jpg`.
+`experiments/results/image_study/study_comparison.jpg`. The dev-set baselines and this
+study were run with NumPy 2.2 and OpenCV 5.0 instead of the pinned versions in
+`requirements.txt`. The tests pass with the pinned versions, and the one-image study
+reproduced the earlier logged values exactly.
 
 ## Setup
 
