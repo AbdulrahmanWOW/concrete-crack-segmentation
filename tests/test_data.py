@@ -4,7 +4,7 @@ import cv2
 import numpy as np
 import pytest
 
-from src.data import area_downscale, bgr_to_gray
+from src.data import DEGRADATION_LEVELS, area_downscale, bgr_to_gray, degrade
 
 
 def test_bgr_to_gray_hand_worked_pixels() -> None:
@@ -115,3 +115,61 @@ def test_bad_shapes_are_rejected() -> None:
         area_downscale(np.zeros((3, 3), dtype=np.uint8), 4)
     with pytest.raises(ValueError):
         bgr_to_gray(np.zeros((4, 4), dtype=np.uint8))
+
+
+NOISES = sorted(DEGRADATION_LEVELS)
+LEVELS = ("low", "medium", "high")
+
+
+def _test_image() -> np.ndarray:
+    rng = np.random.default_rng(45)
+    return rng.integers(20, 236, size=(64, 80), dtype=np.uint8)
+
+
+@pytest.mark.parametrize("noise", NOISES)
+@pytest.mark.parametrize("level", LEVELS)
+def test_degrade_same_seed_same_output_and_keeps_dtype(noise, level) -> None:
+    image = _test_image()
+    first = degrade(image, noise, level, seed=7)
+    assert np.array_equal(first, degrade(image, noise, level, seed=7))
+    assert not np.array_equal(first, degrade(image, noise, level, seed=8))
+    assert first.dtype == np.uint8 and first.shape == image.shape
+    assert first.min() >= 0 and first.max() <= 255
+
+
+def test_degrade_does_not_touch_global_random_state() -> None:
+    np.random.seed(0)
+    expected = np.random.random()
+    np.random.seed(0)
+    degrade(_test_image(), "gaussian", "high", seed=1)
+    assert np.random.random() == expected
+
+
+@pytest.mark.parametrize("noise", ["gaussian", "speckle", "poisson"])
+def test_degrade_levels_match_the_documented_noise_std_at_mid_gray(noise) -> None:
+    # A flat image at I = 128: the measured noise std must be close to 5, 15 and 25
+    # gray levels, the common scale the levels were chosen for.
+    flat = np.full((400, 400), 128, dtype=np.uint8)
+    for level, target in zip(LEVELS, (5.0, 15.0, 25.0)):
+        std = degrade(flat, noise, level, seed=3).astype(np.float64).std()
+        assert abs(std - target) < 0.6, (noise, level, std)
+
+
+def test_degrade_salt_and_pepper_fraction() -> None:
+    flat = np.full((400, 400), 128, dtype=np.uint8)
+    for level, amount in DEGRADATION_LEVELS["salt_and_pepper"].items():
+        changed = (degrade(flat, "salt_and_pepper", level, seed=5) != 128).mean()
+        assert abs(changed - amount) < 0.01, (level, changed)
+
+
+@pytest.mark.parametrize("bad", [("blur", "low"), ("gaussian", "extreme")])
+def test_degrade_rejects_unknown_noise_or_level(bad) -> None:
+    with pytest.raises(ValueError):
+        degrade(_test_image(), bad[0], bad[1], seed=0)
+
+
+def test_degrade_rejects_non_uint8_or_color_input() -> None:
+    with pytest.raises(ValueError):
+        degrade(_test_image().astype(np.float64), "gaussian", "low", seed=0)
+    with pytest.raises(ValueError):
+        degrade(np.zeros((4, 4, 3), dtype=np.uint8), "gaussian", "low", seed=0)
