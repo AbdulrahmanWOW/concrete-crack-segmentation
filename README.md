@@ -129,6 +129,57 @@ The stage studies tuned one stage at a time, but chained stages interact, so
   image (030) that B finds weakly shrinks below T after the speckle removal, so C gives
   *no action* for 1 of 311 cracked images and B for none.
 
+### Tuning coverage (spec 3.5, development split only)
+
+Every factor the specification asks to tune was varied one at a time from a fixed
+reference, on all 311 development pairs; each run is a row in `experiments/log.csv`
+(column `stage`):
+
+| Factor | Values tried | `stage` in the log | Result file |
+|---|---|---|---|
+| Smoothing kernel size (mean, Gaussian, median) | 3, 5, 7 | `enhancement_kernel_study` | `experiments/results/enhancement_kernel_study_dev.csv` |
+| Cutoff frequency D0 (ideal, Butterworth, Gaussian) | 0.066, 0.133, 0.265 cycles/px | `frequency_ablation` | `experiments/restoration_frequency/frequency_cutoff_ablation.csv` |
+| Threshold method (inside Pipeline B) | global 127, Otsu, adaptive mean, adaptive Gaussian | `segmentation_ablation` | `experiments/results/segmentation_ablation/summary.csv` |
+| Structuring-element size | 3, 5, 7 | `morphology_study` | `experiments/results/morphology_study_dev.csv` |
+| Structuring-element shape | rect, ellipse, cross, line (0°, 45°, 90°, 135°) | `morphology_study` | `experiments/results/morphology_study_dev.csv` |
+| Whole-pipeline settings (A, B, C) | 100 candidates | `pipeline_study` | `experiments/results/pipelines/study_summary.csv` |
+
+### Noise robustness (spec 3.5, development split only)
+
+`python -m src.robustness` adds controlled noise to every development image with
+`src.data.degrade` (4 noise types × 3 levels × seeds 0, 1, 2; Gaussian, speckle and
+Poisson have noise std 5 / 15 / 25 gray levels at mid-gray, salt-and-pepper 1 / 5 / 10 %
+of pixels) and runs Pipelines B and C, the two candidates for the final pipeline. Each
+image gets its own noise stream, mixed from the seed and the image name. Mean IoU
+± std over the 3 seeds:
+
+| Noise | Level | Pipeline B | Pipeline C |
+|---|---|---|---|
+| none | — | 0.5794 | 0.6006 |
+| Gaussian | low / medium / high | 0.5801 / 0.5717 / 0.5335 (± ≤ 0.0005) | 0.6012 / 0.5981 / 0.5833 (± ≤ 0.0003) |
+| Poisson | low / medium / high | 0.5804 / 0.5701 / 0.5094 (± ≤ 0.0002) | 0.6017 / 0.5994 / 0.5811 (± ≤ 0.0003) |
+| Salt-and-pepper | low / medium / high | 0.5792 / 0.5776 / 0.5724 (± ≤ 0.0001) | 0.6005 / 0.5995 / 0.5978 (± ≤ 0.0002) |
+| Speckle | low / medium / high | 0.5805 / 0.5656 / **0.4394** (± ≤ 0.0005) | 0.6022 / 0.6013 / **0.5752** (± ≤ 0.0005) |
+
+- **Low noise does not hurt:** B's median and Gaussian remove noise of std 5, and both
+  pipelines stay within 0.002 of their clean score (slightly above it, within noise).
+- **Salt-and-pepper barely matters** (at most −0.007 for B, −0.003 for C at 10 %): the
+  3×3 median in the first stage removes isolated impulses before the threshold.
+- **Heavy speckle and Poisson noise hurt B much more than C:** at the high level B loses
+  0.140 (speckle) and 0.070 (Poisson) IoU, C 0.025 and 0.020. On 30 development images
+  under heavy speckle, B's mask breaks into about 1,330 objects per image (111 when
+  clean) and its false-positive area rises from 0.17 % to 0.84 % of the pixels, while the
+  missed crack area barely changes (0.35 → 0.29 %). The adaptive threshold turns noise
+  grains darker than their 151 px neighbourhood into specks; C's removal of objects
+  under 32 px takes them out again (36 objects, 0.33 % false positives).
+- **The spread comes from the images, not from the noise draw:** the 3 seed means
+  differ by at most 0.0005 IoU, because each averages 311 images; the spread across
+  images stays near the clean values (B 0.11–0.13, C 0.13–0.14).
+
+Files: `experiments/results/robustness_dev.csv` (summary, read by
+`notebooks/02_results.ipynb`), `robustness_dev_runs.csv` (one row per seed, also in
+`experiments/log.csv` as `stage = robustness`) and `robustness_dev_per_image.csv`.
+
 ### Enhancement study (development split only)
 
 The before/after histograms in
@@ -241,6 +292,7 @@ python -m src.baselines                              # both (the dev study takes
 python -m src.baselines --evaluate test --final      # baselines on test, once (#50)
 python -m src.enhancement --comparison --study-dev   # enhancement figure + logged dev study
 python -m src.pipeline_study                         # pipeline A/B/C study on dev (~25 min)
+python -m src.robustness --workers 8                # B and C under noise, 3 levels x 3 seeds (~11 min)
 python -m src.pipeline --config configs/pipeline_b.yaml --split dev   # one pipeline on dev
 python -m src.pipeline --config configs/pipeline_b.yaml --diagram     # block diagram
 python -m src.pipeline --config configs/pipeline_c.yaml --split test --final  # final test, once

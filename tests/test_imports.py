@@ -7,6 +7,7 @@ import pytest
 MODULES = [
     "data", "metrics", "baselines", "ops", "enhancement", "restoration", "frequency",
     "segmentation", "morphology", "pipeline", "pipeline_study", "evaluate", "run_pipeline",
+    "robustness",
 ]
 
 
