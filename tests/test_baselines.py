@@ -56,3 +56,44 @@ def test_dev_study_summaries(tmp_path) -> None:
     assert by_setting[("resolution_dev", "1/2")]["mean_mask_iou"] < 1.0
     assert by_setting[("gray_levels_dev", 256)]["mean_psnr_db"] == float("inf")
     assert [name for name, _ in full["log_metrics"]] == ["mean_iou", "mean_mask_iou"]
+
+
+def test_evaluate_split_refuses_test_without_final() -> None:
+    from src.baselines import evaluate_split
+    with pytest.raises(ValueError, match="final evaluation"):
+        evaluate_split("test")
+
+
+def test_cli_refuses_test_without_final(monkeypatch, capsys) -> None:
+    import sys
+
+    from src import baselines
+    monkeypatch.setattr(sys, "argv", ["baselines", "--evaluate", "test"])
+    with pytest.raises(SystemExit) as stop:
+        baselines.main()
+    assert stop.value.code == 2
+    assert "add --final" in capsys.readouterr().err
+
+
+def test_evaluate_split_writes_pipeline_format(tmp_path, monkeypatch) -> None:
+    from pathlib import Path
+
+    import yaml
+
+    from src.baselines import evaluate_split
+    pairs = [_write_pair(tmp_path, f"p{index}", (48, 48), (48, 48)) for index in range(2)]
+    manifest = tmp_path / "dev.txt"
+    manifest.write_text("".join(f"{image}\t{mask}\n" for image, mask in pairs))
+    config = yaml.safe_load(Path("configs/default.yaml").read_text(encoding="utf-8"))
+    config["data"]["working_scale"] = 1.0
+    config["experiments"]["results_dir"] = str(tmp_path / "results")
+    config["experiments"]["log_file"] = str(tmp_path / "log.csv")
+    config_path = tmp_path / "config.yaml"
+    config_path.write_text(yaml.safe_dump(config))
+    results = evaluate_split("dev", config_path=config_path, manifest=manifest)
+    table = results["trivial_127"]["table"]
+    assert list(table.columns) == ["image", "iou", "dice", "crack_area_percent",
+                                   "time_s", "decision"]
+    assert results["trivial_127"]["mean_iou"] == 1.0
+    assert (tmp_path / "results" / "pipelines" / "otsu_open_3x3_dev_per_image.csv").is_file()
+    assert (tmp_path / "log.csv").is_file()

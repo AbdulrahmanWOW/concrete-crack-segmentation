@@ -436,6 +436,80 @@ def run_studies(
     return baseline_rows + study_rows
 
 
+BASELINES = {"trivial_127": trivial_baseline, "otsu_open_3x3": simple_baseline}
+
+
+def evaluate_split(
+    split: str = "dev",
+    *,
+    final: bool = False,
+    config_path: str | Path = "configs/default.yaml",
+    manifest: str | Path | None = None,
+    author: str | None = None,
+    log: bool = True,
+) -> dict[str, dict[str, object]]:
+    """Score both baselines on a split with the pipelines' per-image format.
+
+    Writes ``<results_dir>/pipelines/<baseline>_<split>_per_image.csv`` with the same
+    columns as ``src.pipeline.run`` (image, iou, dice, crack_area_percent, time_s,
+    decision), so the baselines and the pipelines can be read the same way. The test
+    split is refused unless ``final=True``: it is used once, in the final evaluation
+    (#50), exactly as ``python -m src.pipeline`` guards it.
+
+    Args:
+        split: ``"dev"`` or ``"test"``.
+        final: must be True for the test split.
+        config_path: shared settings (working scale, split folder, decision threshold).
+        manifest: split file to read instead of ``<splits_dir>/<split>.txt`` (tests).
+        author: experiment author for ``log_run``.
+        log: append one ``log_run`` entry per baseline.
+
+    Returns:
+        ``{baseline: {"table": DataFrame, **summary}}``.
+    """
+    from src.evaluate import evaluate, log_run
+
+    if split not in {"dev", "test"}:
+        raise ValueError("split must be 'dev' or 'test'")
+    if split == "test" and not final:
+        raise ValueError(
+            "the test split is used once, for the final evaluation: pass final=True"
+        )
+    config = yaml.safe_load(Path(config_path).read_text(encoding="utf-8"))
+    scale = float(config["data"]["working_scale"])
+    threshold = float(config["decision"]["inspect_if_crack_area_percent_above"])
+    manifest = Path(manifest or Path(config["data"]["splits_dir"]) / f"{split}.txt")
+    pairs = read_split(manifest, data_root=Path.cwd())
+    out_dir = Path(config["experiments"]["results_dir"]) / "pipelines"
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    results: dict[str, dict[str, object]] = {}
+    for name, baseline in BASELINES.items():
+        start = time.perf_counter()
+        table, summary = evaluate(baseline, pairs, scale=scale)
+        wall = time.perf_counter() - start
+        table["decision"] = np.where(table["crack_area_percent"] > threshold,
+                                     "inspect", "no action")
+        table.to_csv(out_dir / f"{name}_{split}_per_image.csv", index=False)
+        metrics = {
+            "mean_iou": float(summary["mean"]),
+            "std_iou": float(summary["std"]),
+            "mean_dice": float(table["dice"].mean()),
+            "time_per_image_s": float(table["time_s"].mean()),
+            "wall_per_image_s": wall / len(table),
+            "no_action_rate": float((table["decision"] == "no action").mean()),
+        }
+        if log:
+            log_run(
+                pipeline=name, stage="full", method=name,
+                params=f"baseline={name}; scale={scale:g}", seed=config["split"]["seed"],
+                time_s=wall, split=split, metrics=metrics, author=author,
+                log_path=config["experiments"]["log_file"],
+            )
+        results[name] = {"table": table, **summary, **metrics}
+    return results
+
+
 def main() -> None:
     """Discover dataset pairs, load or create the split, and run dev-only studies."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -453,7 +527,24 @@ def main() -> None:
                         help="run the resolution/gray-level studies but not the baselines")
     parser.add_argument("--skip-dev-study", action="store_true",
                         help="skip the slow full-resolution study on every dev image")
+    parser.add_argument("--evaluate", choices=("dev", "test"),
+                        help="score both baselines on a split in the pipelines' "
+                             "per-image format (test needs --final)")
+    parser.add_argument("--final", action="store_true",
+                        help="required for --evaluate test (the one final evaluation)")
+    parser.add_argument("--author", help="experiment author (defaults to the local user)")
     args = parser.parse_args()
+    if args.evaluate is not None:
+        if args.evaluate == "test" and not args.final:
+            parser.error("the test split is used once, for the final evaluation: add --final")
+        results = evaluate_split(args.evaluate, final=args.final, config_path=args.config,
+                                 author=args.author)
+        for name, result in results.items():
+            print(f"{name} on {args.evaluate} ({len(result['table'])} images): "
+                  f"IoU {result['mean_iou']:.4f} +- {result['std_iou']:.4f}, "
+                  f"best {result['best_image']} ({result['best']:.4f}), "
+                  f"worst {result['worst_image']} ({result['worst']:.4f})")
+        return
     config = yaml.safe_load(args.config.read_text(encoding="utf-8"))
     data_config = config["data"]
     split_config = config["split"]
