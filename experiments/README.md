@@ -110,6 +110,91 @@ walls and boosts Sobel (40) from 0.3531 to 0.4943 IoU (and LoG 5 from 0.2796 to 
 confirming the hollow-interior effect, yet still remains 0.085 IoU below direct local
 intensity thresholding.
 
+### In-pipeline restoration & frequency ablations (Pipeline B reference, dev split only)
+
+Reproduce with `python -m src.restoration_frequency_ablation --author fatemahfathy --workers 4`.
+Starting from `configs/pipeline_b.yaml` (`median 3×3` → `gaussian 3×3, σ = 0.8` →
+`adaptive_mean 151, C = 30` at 1/4 scale), one factor changes at a time across all 311
+development pairs (summaries in
+[results/restoration_frequency_ablation/](results/restoration_frequency_ablation/), all
+runs in `log.csv`).
+
+#### Ablation 1: Spatial vs frequency low-pass smoothing (replacing `enhance` Gaussian `σ = 0.8`)
+
+| Setting | Mean IoU | Std | Mean Dice | Time / image |
+|---|---:|---:|---:|---:|
+| `spatial_gaussian_3x3` (`σ = 0.8`, ref. B) | 0.5794 | 0.1271 | 0.7248 | 0.217 s |
+| `freq_gaussian` (`D0 = 0.0995` cyc/px, eq. `σ = 1.6`, best `D0`) | **0.5928** | 0.1515 | **0.7308** | 1.051 s |
+| `freq_gaussian` (`D0 = 0.1989` cyc/px, matching `σ = 0.8`) | 0.5834 | 0.1292 | 0.7278 | 1.053 s |
+| `freq_gaussian` (`D0 = 0.3979` cyc/px, eq. `σ = 0.4`) | 0.5607 | 0.1212 | 0.7103 | 1.054 s |
+| `freq_ideal` (`D0 = 0.0995` cyc/px, best `D0`) | 0.5640 | 0.1491 | 0.7074 | 0.965 s |
+| `freq_butterworth` (`D0 = 0.0995` cyc/px, order 2, best `D0`) | 0.5829 | 0.1537 | 0.7221 | 1.114 s |
+
+Frequency Gaussian at the matching `D0 = 0.1989` cycles/px (`0.5834` IoU) closely matches
+spatial Gaussian `3×3` (`0.5794` IoU) while costing ~5× longer per image due to the
+2×-padded DFT; stronger smoothing (`D0 = 0.0995`) raises mean IoU to `0.5928` by damping
+more concrete texture before the adaptive threshold, whereas `D0 = 0.3979` retains grit
+(`0.5607`). At the best `D0 = 0.0995`, the Ideal LPF drops `-0.0288` IoU (`0.5640`) because
+its sharp cutoff introduces Gibbs ringing around crack edges, whereas Butterworth order 2
+avoids severe ringing (`0.5829`) through a smooth transition band.
+
+#### Ablation 2: Denoise choice under added noise (`degrade()`, seed 0)
+
+| Setting | Mean IoU | Std | Mean Dice | Time / image |
+|---|---:|---:|---:|---:|
+| Clean (`none`) — `none` | 0.5682 | 0.1158 | 0.7174 | 0.098 s |
+| Clean (`none`) — `mean 3` | **0.5987** | 0.1228 | **0.7411** | 0.191 s |
+| Clean (`none`) — `median 3` (ref. B) | 0.5794 | 0.1271 | 0.7248 | 0.222 s |
+| Clean (`none`) — `alpha_trimmed 3` (`d=2`) | 0.5923 | 0.1246 | 0.7357 | 0.268 s |
+| Gaussian low (`σ = 5`) — `none` | 0.5652 | 0.1160 | 0.7149 | 0.096 s |
+| Gaussian low (`σ = 5`) — `mean 3` | **0.5978** | 0.1227 | **0.7403** | 0.192 s |
+| Gaussian low (`σ = 5`) — `median 3` (ref. B) | 0.5802 | 0.1266 | 0.7256 | 0.234 s |
+| Gaussian low (`σ = 5`) — `alpha_trimmed 3` (`d=2`) | 0.5921 | 0.1242 | 0.7356 | 0.271 s |
+| Gaussian medium (`σ = 15`) — `none` | 0.5354 | 0.1183 | 0.6893 | 0.095 s |
+| Gaussian medium (`σ = 15`) — `mean 3` | **0.5873** | 0.1226 | **0.7320** | 0.195 s |
+| Gaussian medium (`σ = 15`) — `median 3` (ref. B) | 0.5720 | 0.1257 | 0.7190 | 0.238 s |
+| Gaussian medium (`σ = 15`) — `alpha_trimmed 3` (`d=2`) | 0.5833 | 0.1236 | 0.7286 | 0.271 s |
+| Gaussian high (`σ = 25`) — `none` | 0.4239 | 0.1108 | 0.5868 | 0.096 s |
+| Gaussian high (`σ = 25`) — `mean 3` | **0.5606** | 0.1231 | **0.7100** | 0.193 s |
+| Gaussian high (`σ = 25`) — `median 3` (ref. B) | 0.5341 | 0.1251 | 0.6871 | 0.238 s |
+| Gaussian high (`σ = 25`) — `alpha_trimmed 3` (`d=2`) | 0.5551 | 0.1243 | 0.7053 | 0.271 s |
+| Salt-and-pepper low (`1%`) — `none` | 0.3927 | 0.0914 | 0.5576 | 0.097 s |
+| Salt-and-pepper low (`1%`) — `mean 3` | 0.5678 | 0.1193 | 0.7164 | 0.192 s |
+| Salt-and-pepper low (`1%`) — `median 3` (ref. B) | 0.5791 | 0.1269 | 0.7247 | 0.222 s |
+| Salt-and-pepper low (`1%`) — `alpha_trimmed 3` (`d=2`) | **0.5912** | 0.1242 | **0.7349** | 0.268 s |
+| Salt-and-pepper medium (`5%`) — `none` | 0.1772 | 0.0560 | 0.2972 | 0.098 s |
+| Salt-and-pepper medium (`5%`) — `mean 3` | 0.4002 | 0.0992 | 0.5642 | 0.190 s |
+| Salt-and-pepper medium (`5%`) — `median 3` (ref. B) | **0.5776** | 0.1264 | **0.7235** | 0.226 s |
+| Salt-and-pepper medium (`5%`) — `alpha_trimmed 3` (`d=2`) | 0.5469 | 0.1171 | 0.6992 | 0.269 s |
+| Salt-and-pepper high (`10%`) — `none` | 0.1051 | 0.0378 | 0.1882 | 0.097 s |
+| Salt-and-pepper high (`10%`) — `mean 3` | 0.2633 | 0.0791 | 0.4107 | 0.191 s |
+| Salt-and-pepper high (`10%`) — `median 3` (ref. B) | **0.5724** | 0.1250 | **0.7194** | 0.227 s |
+| Salt-and-pepper high (`10%`) — `alpha_trimmed 3` (`d=2`) | 0.4005 | 0.0981 | 0.5647 | 0.270 s |
+
+Under Gaussian noise, `mean 3` leads at every level (`0.5978 / 0.5873 / 0.5606` IoU) by
+averaging zero-mean fluctuations, while `none` degrades to `0.4239` at `σ = 25`. Under
+salt-and-pepper noise, `mean 3` smears extreme `0`/`255` impulses into false crack regions
+(`0.4002` at 5% and `0.2633` at 10%), and `alpha_trimmed 3` (`d=2`) fails once multiple
+impulses hit a window (`0.4005` at 10%), whereas `median 3` rejects impulses outright and
+stays nearly flat at `0.5791 / 0.5776 / 0.5724` IoU (See
+[denoise_noise_ablation_dev.png](restoration_frequency/denoise_noise_ablation_dev.png)).
+
+#### Spectrum-to-pipeline link (dev image `011`)
+
+Linking [spectrum_before_after.png](restoration_frequency/spectrum_before_after.png) to
+Pipeline B's mask output in
+[pipeline_b_spectrum_ringing_dev.png](restoration_frequency/pipeline_b_spectrum_ringing_dev.png),
+the centred Fourier spectrum of `011` concentrates slow illumination variations near the
+DC centre while casting isotropic energy across outer frequencies from fine concrete
+surface grit and a diagonal high-frequency streak perpendicular to the main diagonal
+crack. Applying the Gaussian low-pass filter (`D0 = 0.1989` cycles/px) attenuates the
+outermost grit floor while keeping the inner crack streak intact (`0.286` IoU vs `0.309`
+for spatial B), so background texture noise is suppressed without erasing the primary
+crack. Lowering the cutoff further to `D0 = 0.0995` cycles/px trims deeper into that
+perpendicular crack streak—blurring the thin `1–2 px` diagonal crack below the adaptive
+threshold `C = 30` (`0.094` IoU on `011`)—while the Ideal filter's hard cutoff leaves
+visible concentric Gibbs ringing bands alongside the crack (`0.074` IoU).
+
 ## Morphology development study (Pipeline C)
 
 **Recommendation: do not apply an opening to the segmentation mask.** On all 311
