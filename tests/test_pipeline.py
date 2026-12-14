@@ -11,6 +11,7 @@ from src.pipeline import (
     pipeline_a,
     pipeline_b,
     pipeline_c,
+    pipeline_from_config,
     save_block_diagram,
     stages_from_config,
 )
@@ -53,6 +54,45 @@ def test_stand_in_chain_passes_each_output_to_the_next_stage():
     chain(IMAGE)
     assert set(chain.stage_seconds()) == {"0_enhance", "1_segment", "2_refine"}
     assert all(len(values) == 2 for values in chain.timings.values())
+
+
+def test_intermediates_hold_the_image_after_every_stage():
+    # Same hand-worked chain as above: input -> invert -> threshold -> refine.
+    stages = [Stage("enhance", "negative"), Stage("segment", "global", {"threshold": 127}),
+              Stage("refine", None, {"ops": ["close"]})]
+    chain = Pipeline("demo", stages, functions=FAKES, keep_intermediates=True)
+    mask = chain(IMAGE)
+    steps = chain.intermediates
+    assert [step.key for step in steps] == ["input", "0_enhance", "1_segment", "2_refine"]
+    assert [step.label for step in steps[1:]] == [stage.label for stage in stages]
+    assert np.array_equal(steps[0].image, IMAGE)
+    assert np.array_equal(steps[1].image, [[245, 55, 55], [245, 55, 225], [55, 55, 55]])
+    assert np.array_equal(steps[2].image, [[0, 1, 1], [0, 1, 0], [1, 1, 1]])
+    assert steps[-1].image is mask
+    assert steps[0].seconds == 0 and all(step.seconds >= 0 for step in steps)
+    # A second call replaces the list instead of growing it.
+    chain(IMAGE)
+    assert len(chain.intermediates) == 4
+
+
+def test_intermediates_are_off_by_default():
+    chain = Pipeline("demo", [Stage("segment", "global")], functions=FAKES)
+    chain(IMAGE)
+    assert chain.intermediates == []
+
+
+def test_real_pipeline_c_keeps_every_stage():
+    pipeline = pipeline_from_config(CONFIG_DIR / "pipeline_c.yaml", keep_intermediates=True)
+    gray = np.full((64, 64), 180, dtype=np.uint8)
+    gray[:, 30:33] = 40
+    mask = pipeline(gray)
+    steps = pipeline.intermediates
+    assert [step.key for step in steps] == [
+        "input", "0_denoise", "1_enhance", "2_segment", "3_refine"]
+    assert all(step.image.shape == gray.shape and step.image.dtype == np.uint8
+               for step in steps)
+    assert steps[2].image.max() > 1 and steps[3].image.max() == 1   # gray, then mask
+    assert np.array_equal(steps[-1].image, mask)
 
 
 @pytest.mark.parametrize("names", [
