@@ -17,7 +17,14 @@ refine      ``src.morphology.refine`` (#23)         mask uint8 {0, 1} -> same
 Gray stages come first, then exactly one ``segment``, then any ``refine`` stages, so every
 pipeline maps a grayscale ``uint8`` image to a binary ``uint8`` 0/1 crack mask of the same
 shape. The type and range between stages are checked on every call. Each call adds the
-time spent in every stage to :attr:`Pipeline.timings`.
+time spent in every stage to :attr:`Pipeline.timings`. With ``keep_intermediates=True``
+the pipeline also keeps the image after every stage of its last call in
+:attr:`Pipeline.intermediates`, for stage-by-stage figures, failure analysis and the demo::
+
+    pipeline = pipeline_from_config("configs/pipeline_c.yaml", keep_intermediates=True)
+    mask = pipeline(gray)
+    for step in pipeline.intermediates:      # input, then one entry per stage
+        print(step.key, step.label, step.image.dtype, step.seconds)
 
 Run a pipeline on the development split and log it with ``src.evaluate.log_run``::
 
@@ -85,6 +92,22 @@ def resolve_stage(name: str) -> StageFunction:
     return function
 
 
+@dataclass(frozen=True)
+class StageOutput:
+    """The image after one stage of a single pipeline call.
+
+    ``key`` is ``"input"`` for the image given to the pipeline, else
+    ``"<index>_<stage>"`` as in :attr:`Pipeline.timings`. ``label`` is the stage's
+    :attr:`Stage.label`; ``seconds`` is the time that stage took on this call (0 for the
+    input). Gray stages give ``uint8`` 0-255; ``segment`` and ``refine`` give ``uint8`` 0/1.
+    """
+
+    key: str
+    label: str
+    image: np.ndarray
+    seconds: float
+
+
 def _check_order(stages: list[Stage]) -> None:
     names = [stage.name for stage in stages]
     unknown = [name for name in names if name not in STAGES]
@@ -121,6 +144,9 @@ class Pipeline:
         stages: the stages in order (see the module docstring for the allowed order).
         functions: optional stage-name -> function mapping; tests use it to run the
             chain with stand-in stages. By default the real entry points are imported.
+        keep_intermediates: if True, every call replaces :attr:`intermediates` with the
+            input and the output of each stage (a list of :class:`StageOutput`). Off by
+            default, so evaluating a whole split does not hold extra images.
     """
 
     def __init__(
@@ -128,6 +154,7 @@ class Pipeline:
         name: str,
         stages: list[Stage],
         functions: dict[str, StageFunction] | None = None,
+        keep_intermediates: bool = False,
     ) -> None:
         _check_order(stages)
         self.name = name
@@ -135,6 +162,8 @@ class Pipeline:
         lookup = functions or {}
         self._functions = [lookup.get(s.name) or resolve_stage(s.name) for s in stages]
         self.timings: dict[str, list[float]] = defaultdict(list)
+        self.keep_intermediates = keep_intermediates
+        self.intermediates: list[StageOutput] = []
 
     def __call__(self, gray: np.ndarray) -> np.ndarray:
         image = np.asarray(gray)
@@ -142,18 +171,25 @@ class Pipeline:
             raise ValueError(f"{self.name} expects a 2-D grayscale image, got {image.shape}")
         _check_gray(image, image.shape, f"{self.name} input")
         shape = image.shape
+        steps = [StageOutput("input", "input", image, 0.0)]
         for index, (stage, function) in enumerate(zip(self.stages, self._functions)):
             start = time.perf_counter()
             if stage.method is None:
                 image = function(image, **stage.params)
             else:
                 image = function(image, stage.method, **stage.params)
-            self.timings[f"{index}_{stage.name}"].append(time.perf_counter() - start)
+            seconds = time.perf_counter() - start
+            key = f"{index}_{stage.name}"
+            self.timings[key].append(seconds)
             where = f"{self.name} stage {index} ({stage.label})"
             if stage.name in GRAY_STAGES:
                 _check_gray(image, shape, where)
             else:
                 _check_mask(image, shape, where)
+            if self.keep_intermediates:
+                steps.append(StageOutput(key, stage.label, image, seconds))
+        if self.keep_intermediates:
+            self.intermediates = steps
         return image
 
     def stage_seconds(self) -> dict[str, float]:
@@ -188,10 +224,11 @@ def stages_from_config(config: dict) -> list[Stage]:
     return stages
 
 
-def pipeline_from_config(path: str | Path) -> Pipeline:
-    """Build the pipeline described by a config file."""
+def pipeline_from_config(path: str | Path, keep_intermediates: bool = False) -> Pipeline:
+    """Build the pipeline described by a config file (see :class:`Pipeline`)."""
     config = load_config(path)
-    return Pipeline(config["name"], stages_from_config(config))
+    return Pipeline(config["name"], stages_from_config(config),
+                    keep_intermediates=keep_intermediates)
 
 
 @lru_cache(maxsize=None)
