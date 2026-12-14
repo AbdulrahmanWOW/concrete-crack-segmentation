@@ -207,6 +207,62 @@ def area_downscale(image: np.ndarray, factor: int) -> np.ndarray:
     raise TypeError(f"Expected uint8 or floating-point input, got {array.dtype}")
 
 
+# Controlled degradation levels (spec 3.2). The real photos have a flat-patch noise of
+# about 1.2 gray levels (notebooks/01b_noise_spectrum.ipynb), so these are all added
+# noise. Gaussian, speckle and Poisson are set to the same noise std at mid-gray
+# (I = 128): about 5 (mild), 15 (moderate) and 25 (heavy, PSNR near 20 dB) gray levels,
+# the levels of the restoration study, so robustness numbers compare across noise types.
+#   speckle: std = 128 * sqrt(var)        -> var  = (std / 128) ** 2
+#   poisson: std = sqrt(128 * 255 / peak) -> peak = 128 * 255 / std ** 2
+# Salt-and-pepper has no std; its fractions are the restoration study's 1 / 5 / 10 %,
+# where 10 % is already beyond what a 3x3 mean filter can recover.
+DEGRADATION_LEVELS: dict[str, dict[str, float]] = {
+    "gaussian": {"low": 5.0, "medium": 15.0, "high": 25.0},          # sigma
+    "salt_and_pepper": {"low": 0.01, "medium": 0.05, "high": 0.10},  # amount
+    "speckle": {"low": 0.0015, "medium": 0.014, "high": 0.038},      # var
+    "poisson": {"low": 1300.0, "medium": 145.0, "high": 52.0},       # peak
+}
+
+
+def degrade(gray: np.ndarray, noise: str, level: str, seed: int) -> np.ndarray:
+    """Return ``gray`` with one controlled, reproducible noise type added.
+
+    The noise models are the ones in ``src.restoration`` (imported here, not at module
+    level, because ``src.restoration`` itself imports ``src.data``).
+
+    Args:
+        gray: 2-D ``uint8`` gray image, 0-255.
+        noise: ``"gaussian"``, ``"salt_and_pepper"``, ``"speckle"`` or ``"poisson"``.
+        level: ``"low"``, ``"medium"`` or ``"high"``; the parameter for each noise type
+            is in ``DEGRADATION_LEVELS`` with the reason for it.
+        seed: seed of an isolated random generator. The same seed gives the same
+            output; the global NumPy random state is not touched.
+
+    Returns:
+        ``uint8`` image of the same shape, 0-255 (noise is clipped to the valid range).
+    """
+    from src import restoration
+
+    if noise not in DEGRADATION_LEVELS:
+        raise ValueError(f"Unknown noise {noise!r}; use one of {sorted(DEGRADATION_LEVELS)}")
+    levels = DEGRADATION_LEVELS[noise]
+    if level not in levels:
+        raise ValueError(f"Unknown level {level!r}; use one of {list(levels)}")
+    if isinstance(seed, bool) or int(seed) != seed:
+        raise ValueError("seed must be an integer")
+    image = np.asarray(gray)
+    if image.ndim != 2 or image.dtype != np.uint8:
+        raise ValueError("degrade expects a 2-D uint8 gray image")
+    value, seed = levels[level], int(seed)
+    if noise == "gaussian":
+        return restoration.add_gaussian(image, sigma=value, seed=seed)
+    if noise == "salt_and_pepper":
+        return restoration.add_salt_pepper(image, amount=value, seed=seed)
+    if noise == "speckle":
+        return restoration.add_speckle(image, var=value, seed=seed)
+    return restoration.add_poisson(image, seed=seed, peak=value)
+
+
 def _normalised_stem(path: Path) -> str:
     """Normalize common ground-truth suffixes before image-mask matching."""
     stem = path.stem.casefold()
