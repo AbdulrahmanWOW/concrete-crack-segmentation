@@ -2,11 +2,11 @@
 
 Post-hoc analysis of the already committed 311-image development per-image CSVs for Pipelines A, B and C. No new pipeline run was performed for this report.
 
-| Pipeline | Images | Mean IoU | Std IoU |
-|---|---:|---:|---:|
-| A | 311 | 0.461696 | 0.192852 |
-| B | 311 | 0.579374 | 0.127080 |
-| C | 311 | 0.600585 | 0.141171 |
+| Pipeline | Images | Mean IoU | Std IoU | Mean Dice | Time / image (s) |
+|---|---:|---:|---:|---:|---:|
+| A | 311 | 0.4617 | 0.1929 | 0.6034 | 0.0440 |
+| B | 311 | 0.5794 | 0.1271 | 0.7248 | 0.1430 |
+| C | 311 | 0.6006 | 0.1412 | 0.7393 | 0.1580 |
 
 ## Pipeline B vs Pipeline C
 
@@ -34,9 +34,15 @@ Post-hoc analysis of the already committed 311-image development per-image CSVs 
 | C | 4 | 011 | 0.154217 | 0.267223 | 0.077694 | 0.106584 |
 | C | 5 | 297 | 0.166892 | 0.286046 | 0.114940 | 0.097728 |
 
-## Attribution status
+## Stage-level failure inspection
 
-These CSVs contain final per-image metrics, not saved intermediate images or stage-specific predictions. Therefore this report does not assign a failure category or causal stage. That requires inspecting the source photo, ground-truth mask, prediction, and `keep_intermediates=True` outputs for each selected image. In particular, image 030 is confirmed as Pipeline C's lowest-IoU case in the committed development CSV; its stage-level cause remains to be visually verified.
+The per-image CSVs do not contain intermediate predictions, so no stage cause or visual category is claimed from the metric table alone. The new development-only exporter uses `keep_intermediates=True` and writes the input, ground truth, and output after each configured stage for the five worst images in A, B and C. Generate those panels with `python -m src.morphology_ablation --save-failure-examples` after the dataset has been installed. Inspect the panels before assigning a failure category; then annotate the resulting 15 rows in a failure CSV and summarize them with `failure_category_table`.
+
+The committed scores identify image 030 as C's worst image (IoU 0.0328), followed by 031 (0.0942) and 032 (0.1256). The reviewer noted that their predicted crack areas are much smaller in C than B, which is consistent with possible over-removal during refinement, but the intermediate panels are needed to confirm the exact stage and reason. For A, the five worst images have predicted crack areas around 62–67%, consistent with a likely global-threshold over-segmentation failure; verify against their stage panels before categorizing.
+
+## Morphology order ablation
+
+A development-only runner has been added. It starts from `configs/pipeline_c.yaml` and holds the structuring element (ellipse 5) and small-object threshold (32 px) fixed while comparing opening → closing → removal, closing → opening → removal, and closing → removal. Run `python -m src.morphology_ablation --run-ablations` to create the per-image CSVs, the summary table, and one `log_run` record per setting (author `Rahma22-AI`). The numeric table is intentionally not populated until these runs are executed against the local dataset; no scores are fabricated.
 
 ## Files
 
