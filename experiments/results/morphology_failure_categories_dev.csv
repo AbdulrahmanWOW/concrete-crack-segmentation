@@ -1,0 +1,6 @@
+pipeline,failure_category,count
+A,uneven illumination,5
+B,dark non-crack regions,2
+B,spalling labelled as crack,1
+B,thin crack fragmented,2
+C,thin crack fragmented,5

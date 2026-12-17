@@ -1,0 +1,16 @@
+pipeline,rank,image,iou,dice,crack_area_percent,time_s,failure_stage,failure_category,reason
+A,1,357,0.014417045632742669,0.028424296880283664,66.9314793818762,0.047745799999574956,segment,uneven illumination,Background below 127 under uneven light; the global threshold marks most of the frame as crack.
+A,2,112,0.01583987528534046,0.031185771834150885,65.99243092298647,0.04639660000066215,segment,uneven illumination,Flash hotspot leaves the rest of the image below 127; global threshold floods the darker area.
+A,3,123,0.01604218347696251,0.031577790248954254,66.95024460401444,0.04643179999948188,segment,uneven illumination,Darker lower half and edges fall below 127 and are labelled crack.
+A,4,364,0.016187927797406975,0.03186010649131485,62.1152473335013,0.04724710000027699,segment,uneven illumination,Hotspot in one corner; the darker surface elsewhere is labelled crack.
+A,5,130,0.016616480068248143,0.032689771204835544,62.134143780969175,0.04768860000058339,segment,uneven illumination,Brightness gradient across the frame; the darker side is labelled crack.
+B,1,236,0.17677701972739784,0.3004426782031289,1.758944318468128,0.14261939999960305,ground truth,spalling labelled as crack,Mask fills a wide spalled area; the threshold finds only its dark edges.
+B,2,030,0.199613028055466,0.3327956989247312,0.09290753338372386,0.14398049999999785,segment,thin crack fragmented,Faint 1-2 px crack; the adaptive threshold keeps only short dashes.
+B,3,032,0.20162346163917255,0.33558509479189363,0.20786092214663643,0.15175599999929545,segment,thin crack fragmented,Faint crack found in pieces; a dark stain adds a false blob.
+B,4,143,0.22563822389987087,0.36819710661749805,2.3472274712354078,0.1418658000002324,segment,dark non-crack regions,"Crack found, but a shadowed spall and dark stains are also labelled."
+B,5,377,0.23263361775637334,0.37745785025693296,2.3502456538170824,0.14416939999955503,segment,dark non-crack regions,"Crack found, but debris, a shadow and a hole are also labelled."
+C,1,030,0.03279231533620404,0.06350224502886466,0.013909884941630974,0.16384319999997388,refine,thin crack fragmented,Segment gives short dashes; remove_small_objects (<32 px) deletes most of them.
+C,2,031,0.0941987363584147,0.1721784776902887,0.06233203157806332,0.17023220000010042,refine,thin crack fragmented,Thin crack in dashes; closing (ellipse 5) cannot bridge the gaps and the pieces are removed.
+C,3,032,0.12562156503533106,0.2232039060683562,0.17006802721088435,0.16978160000053322,refine,thin crack fragmented,Same as 030: fragments below 32 px removed after closing.
+C,4,011,0.15421686746987953,0.267223382045929,0.07769447648340383,0.10658419999981561,refine,thin crack fragmented,Crack dashes along its length removed; only a few larger pieces remain.
+C,5,297,0.16689234935680433,0.28604583695967506,0.11493976675637574,0.09772819999943749,refine,thin crack fragmented,Faint upper part splits into small pieces that the size filter removes.

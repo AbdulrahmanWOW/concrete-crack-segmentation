@@ -1,6 +1,6 @@
 # Issue #49 — development per-image comparison
 
-Post-hoc analysis of the already committed 311-image development per-image CSVs for Pipelines A, B and C. No new pipeline run was performed for this report.
+Analysis of Pipelines A, B and C on the 311 development images. The comparison and worst-image tables use the committed per-image CSVs. The stage inspection and the order ablation reran the pipelines on dev only.
 
 | Pipeline | Images | Mean IoU | Std IoU | Mean Dice | Time / image (s) |
 |---|---:|---:|---:|---:|---:|
@@ -36,17 +36,42 @@ Post-hoc analysis of the already committed 311-image development per-image CSVs 
 
 ## Stage-level failure inspection
 
-The per-image CSVs do not contain intermediate predictions, so no stage cause or visual category is claimed from the metric table alone. The new development-only exporter uses `keep_intermediates=True` and writes the input, ground truth, and output after each configured stage for the five worst images in A, B and C. Generate those panels with `python -m src.morphology_ablation --save-failure-examples` after the dataset has been installed. Inspect the panels before assigning a failure category; then annotate the resulting 15 rows in a failure CSV and summarize them with `failure_category_table`.
+The five worst development images of each pipeline were rerun with `keep_intermediates=True` (`python -m src.morphology_ablation --save-failure-examples`). Each panel was then inspected to find the first stage where the result goes wrong. The panels are in `failure_examples_dev/` (input, ground truth, then every stage). Every row, with its stage and reason, is in `morphology_failure_cases_dev.csv`, and the counts are in `morphology_failure_categories_dev.csv` (from `failure_category_table`).
 
-The committed scores identify image 030 as C's worst image (IoU 0.0328), followed by 031 (0.0942) and 032 (0.1256). The reviewer noted that their predicted crack areas are much smaller in C than B, which is consistent with possible over-removal during refinement, but the intermediate panels are needed to confirm the exact stage and reason. For A, the five worst images have predicted crack areas around 62–67%, consistent with a likely global-threshold over-segmentation failure; verify against their stage panels before categorizing.
+| Pipeline | Failure category | Stage | Images |
+|---|---|---|---|
+| A | Uneven illumination: the background falls below 127 | segment (global 127) | 357, 112, 123, 364, 130 |
+| B | Thin crack fragmented | segment (adaptive mean) | 030, 032 |
+| B | Dark non-crack regions (shadow, stains, holes) labelled | segment (adaptive mean) | 143, 377 |
+| B | Spalling labelled as crack in the ground truth | ground truth | 236 |
+| C | Thin crack fragmented, then the fragments removed | refine (remove_small_objects < 32 px) | 030, 031, 032, 011, 297 |
+
+**Most common failure: thin, low-contrast cracks (7 of 15).** The adaptive threshold returns them as short dashes. B keeps the dashes and still scores some overlap. In C, the 5 px elliptical closing cannot bridge the gaps, so `remove_small_objects` deletes most of the pieces. This is why C marks less crack than B on exactly these images (030: 0.093 % → 0.014 %), and why 030 is C's largest loss against B. A's five failures all come from one global threshold under uneven light: a flash hotspot or a brightness gradient leaves most of the background below 127.
+
+**Proposed fixes (not yet measured; to be checked on dev before #50):**
+- For C, keep fragments that line up with the crack instead of filtering by area alone. For example, use a closing with a short line element along the crack, or filter components by elongation rather than size.
+- For thin cracks in B and C, try a smaller adaptive `block_size` or a lower `C` on low-contrast images.
+- For A's failure, the adaptive threshold of B and C already fixes it.
 
 ## Morphology order ablation
 
-A development-only runner has been added. It starts from `configs/pipeline_c.yaml` and holds the structuring element (ellipse 5) and small-object threshold (32 px) fixed while comparing opening → closing → removal, closing → opening → removal, and closing → removal. Run `python -m src.morphology_ablation --run-ablations` to create the per-image CSVs, the summary table, and one `log_run` record per setting (author `Rahma22-AI`). The numeric table is intentionally not populated until these runs are executed against the local dataset; no scores are fabricated.
+All three settings start from `configs/pipeline_c.yaml` and change only the order of the refine operations. The structuring element (ellipse 5) and the small-object removal (32 px) are fixed. They were run on all 311 development images at 1/4 scale, and each setting is logged with `log_run` (`stage = morphology_order_ablation`). Per-image results are in `morphology_order_<setting>_dev.csv`, and the summary is in `morphology_order_ablation_dev_summary.csv`.
+
+| Setting | Mean IoU | Std | Mean Dice | Time / image (s) |
+|---|---:|---:|---:|---:|
+| opening → closing → removal | 0.4710 | 0.1916 | 0.6141 | 0.181 |
+| closing → opening → removal | 0.4747 | 0.1900 | 0.6180 | 0.174 |
+| **closing → removal (current C)** | **0.6006** | 0.1412 | **0.7393** | 0.186 |
+
+**Closing only is clearly best; any opening costs about 0.13 IoU, whichever order it comes in.** Against the current Pipeline C, opening → closing is worse on 278 of 311 images and closing → opening on 289. Closing only reproduces Pipeline C (per-image IoU equal up to floating-point rounding, largest difference 1e-16), which confirms the ablation runs the same pipeline. This agrees with the structuring-element study (#23): an opening removes thin crack pixels faster than texture. Times were measured on a 2-core laptop with two chunks in parallel.
 
 ## Files
 
 - `morphology_b_vs_c_dev_comparison.csv`: per-image A/B/C IoU and C−B delta.
 - `morphology_worst5_dev.csv`: the five worst images for each pipeline.
+- `morphology_failure_cases_dev.csv`: those 15 images with failure stage, category and reason.
+- `morphology_failure_categories_dev.csv`: category counts per pipeline (`failure_category_table`).
+- `morphology_order_*_dev.csv`, `morphology_order_ablation_dev_summary.csv`: the order ablation.
+- `failure_examples_dev/pipeline_*/<image>_stages.jpg`: stage panels (2400 px wide; `--save-failure-examples` regenerates the full-size PNGs).
 
 All source rows are from the development split. No test-split data was read.
