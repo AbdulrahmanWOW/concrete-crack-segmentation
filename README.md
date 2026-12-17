@@ -146,9 +146,9 @@ enhancement_ablation_pipeline`, and saved per image in
 | Gamma 0.7 | 0.5617 | 0.1134 | 0.7121 | 0.072 s |
 
 **Decision: retain Gaussian 3x3, sigma=0.8 in Pipeline B.** It improves mean IoU by
-0.0328 over no enhancement and is the best setting overall. Gamma 0.7 lifts shadow
-detail and helps the selected unevenly lit image 142 (0.5332 vs 0.5231 for Gaussian),
-but loses 0.0177 mean IoU across the split; it is therefore not a default step.
+0.0328 over no enhancement, and is better on 290 of the 311 development images. Gamma
+0.7 lifts shadow detail and helps the selected unevenly lit image 142 (0.5332 vs 0.5231
+for Gaussian), but loses 0.0177 mean IoU across the split; it is therefore not a default step.
 Histogram equalization and contrast stretching expand low-contrast tones, but here they
 make the adaptive threshold label much more background texture as crack (mean predicted
 area 13.84% and 9.46%, versus 1.16% for Gaussian), so both strongly hurt IoU.

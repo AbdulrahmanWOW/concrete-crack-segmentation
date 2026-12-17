@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.enhancement_ablation import candidates, run
+from src.enhancement_ablation import _display_vmax, _enhancement_pair, candidates, run
 from src.pipeline import Pipeline, load_config, stages_from_config
 
 
@@ -39,6 +39,21 @@ def test_ablation_rejects_test_manifest(tmp_path: Path):
     manifest.write_text("a.jpg\tb.png\n", encoding="utf-8")
     with pytest.raises(ValueError, match="dev-only"):
         run(manifest=manifest, output=tmp_path)
+
+
+def test_stage_figure_helpers_keep_binary_masks_visible_and_isolate_enhancement():
+    pipeline = Pipeline("b", stages_from_config(load_config("configs/pipeline_b.yaml")),
+                        keep_intermediates=True)
+    image = np.full((48, 48), 200, dtype=np.uint8)
+    image[20:28, 20:28] = 30
+    pipeline(image)
+
+    before, after = _enhancement_pair(pipeline)
+
+    np.testing.assert_array_equal(before, pipeline.intermediates[1].image)
+    np.testing.assert_array_equal(after, pipeline.intermediates[2].image)
+    assert _display_vmax(pipeline.intermediates[-1].image) == 1
+    assert _display_vmax(before) == 255
 
 
 def test_synthetic_run_writes_per_image_summary_and_dev_logs(tmp_path: Path):

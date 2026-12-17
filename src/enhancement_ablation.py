@@ -193,7 +193,7 @@ def _image_statistics(
             "crack_fraction_pct": float(mask.mean() * 100.0),
             "contrast_cnr": float((background.mean() - crack.mean()) / background.std()),
             "illumination_span": float(field.max() - field.min()),
-            "path": image_path,
+            "path": Path(image_path).as_posix(),
         })
     return pd.DataFrame(rows)
 
@@ -215,9 +215,16 @@ def choose_examples(
     ]
 
 
-def _enhancement_output(pipeline: Pipeline):
-    """Return the enhancement output retained by a keep-intermediates pipeline."""
-    return next(step.image for step in pipeline.intermediates if step.key.endswith("_enhance"))
+def _enhancement_pair(pipeline: Pipeline) -> tuple[np.ndarray, np.ndarray]:
+    """Return the images immediately before and after the enhancement stage."""
+    keys = [step.key for step in pipeline.intermediates]
+    index = next(index for index, key in enumerate(keys) if key.endswith("_enhance"))
+    return pipeline.intermediates[index - 1].image, pipeline.intermediates[index].image
+
+
+def _display_vmax(image: np.ndarray) -> int:
+    """Use the binary 0/1 range for masks and the 8-bit range for gray images."""
+    return 1 if image.size and image.max() <= 1 else 255
 
 
 def _stage_title(key: str, label: str) -> str:
@@ -236,7 +243,7 @@ def save_stage_by_stage_figures(
     """Save A/B/C stage figures for the three notebook-01 dev examples.
 
     Each figure has one row per pipeline: the input followed by every retained stage
-    output and an overlaid histogram before/after the enhancement stage.  It uses
+    output and an overlaid histogram immediately before/after enhancement. It uses
     ``keep_intermediates=True`` rather than recreating stages outside the pipeline.
     """
     import matplotlib.pyplot as plt
@@ -251,13 +258,15 @@ def save_stage_by_stage_figures(
     examples = choose_examples(dev_manifest, scale)
     out_dir = Path(output)
     out_dir.mkdir(parents=True, exist_ok=True)
+    config_dir = Path(config_path).parent
     saved = []
     for category, stem, image_path in examples:
         gray = load_image(image_path, scale=scale)
         pipelines = [
-            pipeline_from_config("configs/pipeline_a.yaml", keep_intermediates=True),
-            pipeline_from_config("configs/pipeline_b.yaml", keep_intermediates=True),
-            pipeline_from_config("configs/pipeline_c.yaml", keep_intermediates=True),
+            pipeline_from_config(
+                config_dir / f"pipeline_{letter}.yaml", keep_intermediates=True
+            )
+            for letter in "abc"
         ]
         for pipeline in pipelines:
             pipeline(gray)
@@ -267,15 +276,15 @@ def save_stage_by_stage_figures(
         for row, pipeline in enumerate(pipelines):
             for column, step in enumerate(pipeline.intermediates):
                 axis = axes[row, column]
-                axis.imshow(step.image, cmap="gray", vmin=0, vmax=255)
+                axis.imshow(step.image, cmap="gray", vmin=0, vmax=_display_vmax(step.image))
                 axis.set_title(_stage_title(step.key, step.label), fontsize=9)
                 axis.axis("off")
             for column in range(len(pipeline.intermediates), columns - 1):
                 axes[row, column].axis("off")
             histogram = axes[row, -1]
-            after = _enhancement_output(pipeline)
-            histogram.hist(gray.ravel(), bins=128, range=(0, 256), alpha=0.6,
-                           label="before")
+            before, after = _enhancement_pair(pipeline)
+            histogram.hist(before.ravel(), bins=128, range=(0, 256), alpha=0.6,
+                           label="before enhance")
             histogram.hist(after.ravel(), bins=128, range=(0, 256), alpha=0.6,
                            label="after enhance")
             histogram.set(xlim=(0, 255), title="enhancement histogram")
@@ -286,9 +295,8 @@ def save_stage_by_stage_figures(
         figure.savefig(destination, dpi=150)
         plt.close(figure)
         saved.append(destination)
-    DEFAULT_OUTPUT.mkdir(parents=True, exist_ok=True)
     pd.DataFrame(examples, columns=["category", "image", "path"]).to_csv(
-        DEFAULT_OUTPUT / "stage_examples.csv", index=False
+        out_dir / "stage_examples.csv", index=False
     )
     return saved
 
