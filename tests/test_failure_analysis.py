@@ -83,7 +83,7 @@ def test_failure_category_table_without_pipeline_column():
 def test_select_worst_images_preserves_leading_zeros_from_csv(tmp_path):
     path = tmp_path / "per_image.csv"
     path.write_text(
-        "image,iou,dice\\n030,0.03,0.06\\n031,0.09,0.17\\n032,0.12,0.22\\n",
+        "image,iou,dice\n030,0.03,0.06\n031,0.09,0.17\n032,0.12,0.22\n",
         encoding="utf-8",
     )
 
@@ -95,7 +95,7 @@ def test_select_worst_images_preserves_leading_zeros_from_csv(tmp_path):
 def test_failure_category_table_preserves_image_ids_from_csv(tmp_path):
     path = tmp_path / "failures.csv"
     path.write_text(
-        "image,pipeline,failure_category\\n030,C,thin crack\\n031,C,thin crack\\n",
+        "image,pipeline,failure_category\n030,C,thin crack\n031,C,thin crack\n",
         encoding="utf-8",
     )
 
