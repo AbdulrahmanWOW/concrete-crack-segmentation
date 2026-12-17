@@ -160,6 +160,13 @@ def evaluate(
     return table, summary
 
 
+def _read_table(source: str | Path | pd.DataFrame) -> pd.DataFrame:
+    """Read a per-image table while preserving filename IDs such as '030'."""
+    if isinstance(source, (str, Path)):
+        return pd.read_csv(source, dtype={"image": "string"})
+    return source.copy()
+
+
 def select_worst_images(
     per_image: str | Path | pd.DataFrame,
     k: int = 5,
@@ -173,8 +180,7 @@ def select_worst_images(
     """
     if isinstance(k, bool) or int(k) != k or k < 1:
         raise ValueError("k must be a positive integer")
-    table = (pd.read_csv(per_image) if isinstance(per_image, (str, Path))
-             else per_image.copy())
+    table = _read_table(per_image)
     missing = {"image", "iou"} - set(table.columns)
     if missing:
         raise ValueError(f"per-image table is missing columns: {sorted(missing)}")
@@ -205,20 +211,25 @@ def failure_category_table(
     """Count manually assigned failure categories, optionally per pipeline.
 
     The input is an annotated per-image table. Missing categories are counted
-    as unclassified rather than silently discarded.
+    as unclassified rather than silently discarded. Filename IDs retain zeros.
     """
-    table = (pd.read_csv(failures) if isinstance(failures, (str, Path))
-             else failures.copy())
+    table = _read_table(failures)
     if category_column not in table.columns:
         raise ValueError(
             f"failure table is missing category column {category_column!r}"
         )
-    table[category_column] = table[category_column].fillna("unclassified").astype(str)
+    table[category_column] = (
+        table[category_column].fillna("unclassified").astype(str)
+    )
     group_columns = [category_column]
     if pipeline_column in table.columns:
         group_columns.insert(0, pipeline_column)
-    counts = (table.groupby(group_columns, dropna=False).size()
-              .rename("count").reset_index()
-              .sort_values(group_columns, kind="mergesort")
-              .reset_index(drop=True))
+    counts = (
+        table.groupby(group_columns, dropna=False)
+        .size()
+        .rename("count")
+        .reset_index()
+        .sort_values(group_columns, kind="mergesort")
+        .reset_index(drop=True)
+    )
     return counts
