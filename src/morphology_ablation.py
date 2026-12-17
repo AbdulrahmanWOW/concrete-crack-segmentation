@@ -15,7 +15,7 @@ import pandas as pd
 
 from src.data import load_image, load_mask
 from src.evaluate import _pairs, evaluate, log_run, select_worst_images
-from src.pipeline import Pipeline, Stage, load_config, stages_from_config
+from src.pipeline import Pipeline, Stage, load_config, pipeline_from_config, stages_from_config
 
 
 AUTHOR = "Rahma22-AI"
@@ -153,17 +153,14 @@ def export_worst_stage_examples(k: int = 5) -> list[Path]:
             image_path, mask_path = by_stem[image_id]
             image = load_image(image_path, scale=scale)
             truth = load_mask(mask_path, scale=scale)
-            pipeline = __import__(
-                "src.pipeline", fromlist=["pipeline_from_config"]
-            ).pipeline_from_config(
+            pipeline = pipeline_from_config(
                 config_dir / f"{pipeline_name}.yaml", keep_intermediates=True
             )
-            prediction = pipeline(image)
+            pipeline(image)
             panels = [_display_panel(image, "input")]
             panels.append(_display_panel(truth.astype(np.uint8), "ground truth"))
             for stage in pipeline.intermediates[1:]:
                 panels.append(_display_panel(stage.image, stage.label))
-            panels.append(_display_panel(prediction, "final prediction"))
             height = max(panel.shape[0] for panel in panels)
             normalized = [
                 cv2.copyMakeBorder(
