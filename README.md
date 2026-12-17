@@ -72,7 +72,8 @@ Development-set results until the final evaluation. All numbers are reproducible
 | Simple baseline (Otsu + 3×3 opening) | 0.0632 | 0.1354 | 0.0986 | 0.0012 s |
 | Pipeline A: Gaussian 3×3 → global 127 | 0.4617 | 0.1929 | 0.6034 | 0.044 s |
 | Pipeline B: median 3×3 → Gaussian 3×3 → adaptive mean (151, C = 30) | 0.5794 | 0.1271 | 0.7248 | 0.143 s |
-| Pipeline C: B → closing (ellipse 5) → remove objects < 32 px | **0.6006** | 0.1412 | **0.7393** | 0.158 s |
+| Pipeline C: B → closing (ellipse 5) → remove objects < 32 px | 0.6006 | 0.1412 | 0.7393 | 0.158 s |
+| **Final** (`configs/final.yaml`): C with a 3×3 mean instead of the median | **0.6208** | 0.1332 | **0.7568** | 0.107 s |
 
 Baselines use 311 development pairs at 1/4 scale, with the image and its mask loaded at
 the same scale and never resized to fit each other. Trivial threshold IoU ranges from
@@ -167,6 +168,55 @@ the visible crack better, but can still turn texture into disconnected foregroun
 Pipeline C removes many of those small fragments and reconnects gaps, at the cost that a
 tiny isolated crack fragment can be removed along with the speckle.
 
+### Final pipeline and ablations (development split only)
+
+**Final pipeline (`configs/final.yaml`, frozen for the test run in #50):** 3×3 mean →
+Gaussian 3×3 (σ 0.8) → adaptive mean threshold (block 151, C = 30) → closing (ellipse 5)
+→ remove objects under 32 px, at 1/4 scale; *inspect* if the crack area is above 0.05 %.
+It is Pipeline C with one change. The file holds every method and parameter and a
+one-line reason for each stage.
+
+The ablations below were run on Pipeline B, so `python -m src.final_selection` tried
+their two best changes inside C, one at a time and together. The rule was fixed before
+the runs: adopt a change only if its mean paired IoU gain over C is more than 2 standard
+errors, and it does not make the pipeline collapse under noise.
+
+| Change to Pipeline C | Mean IoU | Δ IoU (± SE) | Better / worse images | Time / image |
+|---|---|---|---|---|
+| none (Pipeline C) | 0.6006 | — | — | 0.26 s |
+| **3×3 mean instead of the median** | **0.6208** | **+0.0202 ± 0.0014** | **281 / 30** | 0.26 s |
+| Gaussian 7×7, σ 1.6 instead of 3×3 | 0.5992 | −0.0014 ± 0.0023 | 183 / 128 | 0.67 s |
+| both | 0.6054 | +0.0048 ± 0.0023 | 197 / 114 | 0.66 s |
+
+The mean filter passes easily (14 standard errors, worst single image −0.028). The
+stronger blur, the spatial equivalent of the best frequency cutoff in #47, helped B but
+not C, most likely because C's closing already joins the crack pieces that the extra
+blur joined in B; it also loses up to 0.24 IoU on single images. The mean filter also
+lifts C's worst image (030) from 0.033 to 0.158 IoU, so no cracked development image
+falls below the inspection threshold any more (smallest area 0.087 %, against
+T = 0.05 %). Its cost is heavy impulse noise, where the median is better (see Noise
+robustness).
+
+**Ablations.** Each changes one factor of Pipeline B or C on all 311 development images.
+The table gives the reference and the best or most telling alternatives; all 35 settings,
+with Dice, time per image and the paired comparison, are in
+[`experiments/results/ablations.csv`](experiments/results/ablations.csv)
+(`python -m src.ablations`, which also checks that each study's reference equals the
+committed Pipeline B or C results image by image).
+
+| Question (issue) | Reference (IoU) | Alternatives: IoU (Δ, better / worse images) | Answer |
+|---|---|---|---|
+| Enhancement before the threshold? (#46, B) | Gaussian 3×3 (0.5794) | none 0.5466 (−0.033, 21 / 290); gamma 0.7 0.5617; equalization 0.0954; contrast stretch 0.1417 | Keep the Gaussian. Equalization and stretching amplify surface texture into false cracks. |
+| Spatial or frequency smoothing? (#47, B) | spatial Gaussian σ 0.8 (0.5794) | Gaussian LPF at the matching D0 0.199: 0.5834 (+0.004, 267 / 44) at 5× the time; D0 0.099: 0.5928; D0 0.398: 0.5607; ideal D0 0.099: 0.5640; Butterworth D0 0.099: 0.5829 | The same smoothing gives the same result in either domain; the cutoff matters, not the domain. The ideal filter's ringing costs 0.029 against the Gaussian at the same D0. |
+| Which denoising filter? (#47, B) | median 3×3 (0.5794) | mean 3×3 0.5987 (+0.019, 283 / 28); alpha-trimmed 0.5923; none 0.5682 | The mean is best on these nearly noise-free photos (σ̂ ≈ 1.2 gray levels). Under added salt-and-pepper noise the median wins (#47). |
+| Global, Otsu or adaptive threshold? (#48, B) | adaptive mean 151 / 30 (0.5794) | adaptive Gaussian 151 / 30 0.5676; global 127 0.4508 (−0.129); Otsu 0.0640 (−0.515) | Adaptive. Uneven lighting defeats one global threshold, and Otsu splits light from dark background, not crack from background. |
+| Edges instead of intensity? (#48, B) | adaptive mean (0.5794) | Sobel 40 + closing 0.4943 (−0.085); Sobel 20 0.3996; LoG 5 + closing 0.4197 | Intensity. Edge detectors mark the two crack walls and leave the inside empty. |
+| Morphological refinement? (#49, C) | closing + removal < 32 px (0.6006) | none (Pipeline B) 0.5794 (−0.021, 45 / 266) | Keep it: removal clears the threshold speckle, closing joins crack pieces. |
+| Order of opening and closing? (#49, C) | closing only (0.6006) | opening → closing 0.4710 (−0.130); closing → opening 0.4747 (−0.126) | No opening, in either order: it erases cracks one or two pixels wide. |
+| Best B changes inside C? (#44, C) | Pipeline C (0.6006) | mean 3×3 0.6208 (+0.020, 281 / 30); Gaussian 7×7 0.5992; both 0.6054 | Adopt the mean filter (final pipeline). |
+
+Times compare settings within one ablation (same run, same machine), not across rows.
+
 ### Tuning coverage (spec 3.5, development split only)
 
 Every factor the specification asks to tune was varied one at a time from a fixed
@@ -177,6 +227,7 @@ reference, on all 311 development pairs; each run is a row in `experiments/log.c
 |---|---|---|---|
 | Smoothing kernel size (mean, Gaussian, median) | 3, 5, 7 | `enhancement_kernel_study` | `experiments/results/enhancement_kernel_study_dev.csv` |
 | Cutoff frequency D0 (ideal, Butterworth, Gaussian) | 0.066, 0.133, 0.265 cycles/px | `frequency_ablation` | `experiments/restoration_frequency/frequency_cutoff_ablation.csv` |
+| Cutoff frequency D0 inside Pipeline B (Gaussian; ideal and Butterworth at the best) | 0.099, 0.199, 0.398 cycles/px | `frequency_ablation_pipeline` | `experiments/results/restoration_frequency_ablation/spatial_vs_frequency_summary.csv` |
 | Threshold method (inside Pipeline B) | global 127, Otsu, adaptive mean, adaptive Gaussian | `segmentation_ablation` | `experiments/results/segmentation_ablation/summary.csv` |
 | Structuring-element size | 3, 5, 7 | `morphology_study` | `experiments/results/morphology_study_dev.csv` |
 | Structuring-element shape | rect, ellipse, cross, line (0°, 45°, 90°, 135°) | `morphology_study` | `experiments/results/morphology_study_dev.csv` |
@@ -187,22 +238,34 @@ reference, on all 311 development pairs; each run is a row in `experiments/log.c
 `python -m src.robustness` adds controlled noise to every development image with
 `src.data.degrade` (4 noise types × 3 levels × seeds 0, 1, 2; Gaussian, speckle and
 Poisson have noise std 5 / 15 / 25 gray levels at mid-gray, salt-and-pepper 1 / 5 / 10 %
-of pixels) and runs Pipelines B and C, the two candidates for the final pipeline. Each
-image gets its own noise stream, mixed from the seed and the image name. Mean IoU
-± std over the 3 seeds:
+of pixels) and runs Pipelines B and C and the final pipeline. Each image gets its own
+noise stream, mixed from the seed and the image name, so all three pipelines see exactly
+the same noisy images. Mean IoU ± std over the 3 seeds:
 
-| Noise | Level | Pipeline B | Pipeline C |
-|---|---|---|---|
-| none | — | 0.5794 | 0.6006 |
-| Gaussian | low / medium / high | 0.5801 / 0.5717 / 0.5335 (± ≤ 0.0005) | 0.6012 / 0.5981 / 0.5833 (± ≤ 0.0003) |
-| Poisson | low / medium / high | 0.5804 / 0.5701 / 0.5094 (± ≤ 0.0002) | 0.6017 / 0.5994 / 0.5811 (± ≤ 0.0003) |
-| Salt-and-pepper | low / medium / high | 0.5792 / 0.5776 / 0.5724 (± ≤ 0.0001) | 0.6005 / 0.5995 / 0.5978 (± ≤ 0.0002) |
-| Speckle | low / medium / high | 0.5805 / 0.5656 / **0.4394** (± ≤ 0.0005) | 0.6022 / 0.6013 / **0.5752** (± ≤ 0.0005) |
+| Noise | Level | Pipeline B | Pipeline C | Final |
+|---|---|---|---|---|
+| none | — | 0.5794 | 0.6006 | **0.6208** |
+| Gaussian | low / medium / high | 0.5801 / 0.5717 / 0.5335 (± ≤ 0.0005) | 0.6012 / 0.5981 / 0.5833 (± ≤ 0.0003) | **0.6201 / 0.6135 / 0.5997** (± ≤ 0.0003) |
+| Poisson | low / medium / high | 0.5804 / 0.5701 / 0.5094 (± ≤ 0.0002) | 0.6017 / 0.5994 / 0.5811 (± ≤ 0.0003) | **0.6199 / 0.6123 / 0.5974** (± ≤ 0.0003) |
+| Salt-and-pepper | low / medium / high | 0.5792 / 0.5776 / 0.5724 (± ≤ 0.0001) | 0.6005 / **0.5995 / 0.5978** (± ≤ 0.0002) | **0.6148** / 0.5823 / **0.5220** (± ≤ 0.0008) |
+| Speckle | low / medium / high | 0.5805 / 0.5656 / **0.4394** (± ≤ 0.0005) | 0.6022 / 0.6013 / 0.5752 (± ≤ 0.0005) | **0.6198 / 0.6111 / 0.5936** (± ≤ 0.0003) |
 
-- **Low noise does not hurt:** B's median and Gaussian remove noise of std 5, and both
-  pipelines stay within 0.002 of their clean score (slightly above it, within noise).
-- **Salt-and-pepper barely matters** (at most −0.007 for B, −0.003 for C at 10 %): the
-  3×3 median in the first stage removes isolated impulses before the threshold.
+- **The final pipeline is the most accurate in 10 of the 12 noise conditions** and loses
+  at most 0.027 IoU at the high level of Gaussian, Poisson and speckle noise.
+- **Its weak point is impulse noise.** At 5 % and 10 % salt-and-pepper, Pipeline C
+  (median) beats the final pipeline (mean): 0.5978 vs 0.5220 at 10 %. A mean spreads each
+  0 or 255 pixel over its 3×3 neighbourhood instead of rejecting it, and the adaptive
+  threshold turns the dark smears into crack: on 30 development images at 10 %, the
+  false-crack area rises from 0.13 % to 0.40 % of the pixels while the missed crack area
+  barely changes (0.32 → 0.34 %). The small-object removal limits the damage: the same
+  mean filter in Pipeline B, without the removal, falls to 0.26 IoU at 10 % (#47). The
+  photos themselves are almost noise-free (flat-patch noise σ̂ median 1.16 gray levels,
+  notebook 01), so the mean filter was kept (Final pipeline above); for input with impulse
+  noise, `configs/pipeline_c.yaml` is the better choice.
+- **Low noise does not hurt:** B's median and Gaussian remove noise of std 5, and B and
+  C stay within 0.002 of their clean score (slightly above it, within noise).
+- **For B and C, salt-and-pepper barely matters** (at most −0.007 for B, −0.003 for C at
+  10 %): the 3×3 median in the first stage removes isolated impulses before the threshold.
 - **Heavy speckle and Poisson noise hurt B much more than C:** at the high level B loses
   0.140 (speckle) and 0.070 (Poisson) IoU, C 0.025 and 0.020. On 30 development images
   under heavy speckle, B's mask breaks into about 1,330 objects per image (111 when
@@ -211,8 +274,8 @@ image gets its own noise stream, mixed from the seed and the image name. Mean Io
   grains darker than their 151 px neighbourhood into specks; C's removal of objects
   under 32 px takes them out again (36 objects, 0.33 % false positives).
 - **The spread comes from the images, not from the noise draw:** the 3 seed means
-  differ by at most 0.0005 IoU, because each averages 311 images; the spread across
-  images stays near the clean values (B 0.11–0.13, C 0.13–0.14).
+  differ by at most 0.0008 IoU, because each averages 311 images; the spread across
+  images stays near the clean values (B 0.11–0.13, C 0.13–0.14, final 0.13).
 
 Files: `experiments/results/robustness_dev.csv` (summary, read by
 `notebooks/02_results.ipynb`), `robustness_dev_runs.csv` (one row per seed, also in
@@ -330,10 +393,13 @@ python -m src.baselines                              # both (the dev study takes
 python -m src.baselines --evaluate test --final      # baselines on test, once (#50)
 python -m src.enhancement --comparison --study-dev   # enhancement figure + logged dev study
 python -m src.pipeline_study                         # pipeline A/B/C study on dev (~25 min)
-python -m src.robustness --workers 8                # B and C under noise, 3 levels x 3 seeds (~11 min)
+python -m src.robustness --workers 8                # B, C and final under noise, 3 levels x 3 seeds
+python -m src.final_selection --workers 4           # candidate changes to C on dev (~3 min)
+python -m src.ablations                              # experiments/results/ablations.csv
 python -m src.pipeline --config configs/pipeline_b.yaml --split dev   # one pipeline on dev
 python -m src.pipeline --config configs/pipeline_b.yaml --diagram     # block diagram
-python -m src.pipeline --config configs/pipeline_c.yaml --split test --final  # final test, once
+python -m src.pipeline --config configs/final.yaml --split dev       # final pipeline on dev
+python -m src.pipeline --config configs/final.yaml --split test --final  # final test, once (#50)
 python -m src.run_pipeline path/to/image.jpg        # (planned) full pipeline on one image
 python app/app.py                                   # (planned) demo
 ```

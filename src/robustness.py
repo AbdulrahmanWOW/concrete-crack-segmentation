@@ -23,7 +23,7 @@ Outputs, under ``experiments/results/``:
 
 Usage::
 
-    python -m src.robustness --configs configs/pipeline_b.yaml configs/pipeline_c.yaml
+    python -m src.robustness --workers 8   # B, C and final (the default configs), on dev
     python -m src.robustness --configs configs/final.yaml --split test --final   # once, #50
 """
 from __future__ import annotations
@@ -238,7 +238,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--configs", nargs="+", type=Path,
                         default=[Path("configs/pipeline_b.yaml"),
-                                 Path("configs/pipeline_c.yaml")])
+                                 Path("configs/pipeline_c.yaml"),
+                                 Path("configs/final.yaml")])
     parser.add_argument("--split", choices=("dev", "test"), default="dev")
     parser.add_argument("--final", action="store_true",
                         help="required for --split test (the one final evaluation)")

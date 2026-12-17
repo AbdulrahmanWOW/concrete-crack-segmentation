@@ -58,6 +58,8 @@ _ENTRY_POINTS = {
     "refine": ("src.morphology", "refine"),
 }
 CONFIG_DIR = Path(__file__).resolve().parent.parent / "configs"
+# Shared settings (configs/default.yaml) that a pipeline config may set for itself.
+OVERRIDABLE = ("data", "decision")
 StageFunction = Callable[..., np.ndarray]
 
 
@@ -200,7 +202,10 @@ class Pipeline:
 def load_config(path: str | Path) -> dict:
     """Read a pipeline config and the shared ``default.yaml`` next to it.
 
-    Returns the pipeline config with the shared settings under the key ``defaults``.
+    Returns the pipeline config with the shared settings under the key ``defaults``. A
+    config may also set any of :data:`OVERRIDABLE` (for example ``data: {working_scale:
+    0.25}``); those keys replace the shared value, so ``configs/final.yaml`` can hold
+    every setting of the final pipeline in one file (spec 3.7).
     """
     path = Path(path)
     config = yaml.safe_load(path.read_text(encoding="utf-8"))
@@ -209,6 +214,11 @@ def load_config(path: str | Path) -> dict:
             raise ValueError(f"{path} has no {key!r} key")
     defaults = path.parent / "default.yaml"
     config["defaults"] = yaml.safe_load(defaults.read_text(encoding="utf-8"))
+    for section in OVERRIDABLE:
+        for key, value in (config.get(section) or {}).items():
+            if key not in config["defaults"].get(section, {}):
+                raise ValueError(f"{path}: unknown setting {section}.{key}")
+            config["defaults"][section][key] = value
     return config
 
 
