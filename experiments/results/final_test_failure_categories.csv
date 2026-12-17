@@ -1,0 +1,4 @@
+pipeline,failure_category,count
+final,crack wider in ground truth than detected,5
+final,dark stains or texture detected,6
+final,faint or thin crack missed,9

@@ -2706,3 +2706,18 @@ ad2a6822c0d2,2026-12-17T22:48:03+00:00,AbdulrahmanWOW,final,robustness,speckle_h
 cbe458eb3a66,2026-12-17T22:48:03+00:00,AbdulrahmanWOW,final,robustness,speckle_high,"{'noise': 'speckle', 'level': 'high', 'parameter': 0.038, 'scale': 0.25, 'seed_mixing': 'SeedSequence(seed, crc32(image))'}",2,54.766605799872195,test,mean_iou,0.6047446917021124
 cbe458eb3a66,2026-12-17T22:48:03+00:00,AbdulrahmanWOW,final,robustness,speckle_high,"{'noise': 'speckle', 'level': 'high', 'parameter': 0.038, 'scale': 0.25, 'seed_mixing': 'SeedSequence(seed, crc32(image))'}",2,54.766605799872195,test,std_iou,0.13476551458706487
 cbe458eb3a66,2026-12-17T22:48:03+00:00,AbdulrahmanWOW,final,robustness,speckle_high,"{'noise': 'speckle', 'level': 'high', 'parameter': 0.038, 'scale': 0.25, 'seed_mixing': 'SeedSequence(seed, crc32(image))'}",2,54.766605799872195,test,mean_dice,0.7436731905807994
+9bb23a6096bf,2026-12-17T23:02:11+00:00,HazemOraby,final,segment,adaptive_mean_hysteresis,"{'block_size': 151, 'c_high': 30, 'c_low': 25}",42,0.10214378488621782,dev,iou,0.6073974107841764
+9bb23a6096bf,2026-12-17T23:02:11+00:00,HazemOraby,final,segment,adaptive_mean_hysteresis,"{'block_size': 151, 'c_high': 30, 'c_low': 25}",42,0.10214378488621782,dev,iou_std,0.1355408629044596
+9bb23a6096bf,2026-12-17T23:02:11+00:00,HazemOraby,final,segment,adaptive_mean_hysteresis,"{'block_size': 151, 'c_high': 30, 'c_low': 25}",42,0.10214378488621782,dev,dice,0.746237628763967
+9bb23a6096bf,2026-12-17T23:02:11+00:00,HazemOraby,final,segment,adaptive_mean_hysteresis,"{'block_size': 151, 'c_high': 30, 'c_low': 25}",42,0.10214378488621782,dev,iou_gain_vs_final,-0.013437701794579598
+9bb23a6096bf,2026-12-17T23:02:11+00:00,HazemOraby,final,segment,adaptive_mean_hysteresis,"{'block_size': 151, 'c_high': 30, 'c_low': 25}",42,0.10214378488621782,dev,better_images,137.0
+6ed35bb40f20,2026-12-17T23:02:11+00:00,HazemOraby,final,segment,adaptive_mean_hysteresis,"{'block_size': 151, 'c_high': 30, 'c_low': 20}",42,0.10212174051334943,dev,iou,0.5673255309611266
+6ed35bb40f20,2026-12-17T23:02:11+00:00,HazemOraby,final,segment,adaptive_mean_hysteresis,"{'block_size': 151, 'c_high': 30, 'c_low': 20}",42,0.10212174051334943,dev,iou_std,0.14834374847428153
+6ed35bb40f20,2026-12-17T23:02:11+00:00,HazemOraby,final,segment,adaptive_mean_hysteresis,"{'block_size': 151, 'c_high': 30, 'c_low': 20}",42,0.10212174051334943,dev,dice,0.7116697333301519
+6ed35bb40f20,2026-12-17T23:02:11+00:00,HazemOraby,final,segment,adaptive_mean_hysteresis,"{'block_size': 151, 'c_high': 30, 'c_low': 20}",42,0.10212174051334943,dev,iou_gain_vs_final,-0.053509581617629406
+6ed35bb40f20,2026-12-17T23:02:11+00:00,HazemOraby,final,segment,adaptive_mean_hysteresis,"{'block_size': 151, 'c_high': 30, 'c_low': 20}",42,0.10212174051334943,dev,better_images,78.0
+bd60b15b22ca,2026-12-17T23:02:11+00:00,HazemOraby,final,segment,adaptive_mean_hysteresis,"{'block_size': 151, 'c_high': 30, 'c_low': 15}",42,0.10272593569065522,dev,iou,0.4934231119842546
+bd60b15b22ca,2026-12-17T23:02:11+00:00,HazemOraby,final,segment,adaptive_mean_hysteresis,"{'block_size': 151, 'c_high': 30, 'c_low': 15}",42,0.10272593569065522,dev,iou_std,0.15961895469726978
+bd60b15b22ca,2026-12-17T23:02:11+00:00,HazemOraby,final,segment,adaptive_mean_hysteresis,"{'block_size': 151, 'c_high': 30, 'c_low': 15}",42,0.10272593569065522,dev,dice,0.6446654048669642
+bd60b15b22ca,2026-12-17T23:02:11+00:00,HazemOraby,final,segment,adaptive_mean_hysteresis,"{'block_size': 151, 'c_high': 30, 'c_low': 15}",42,0.10272593569065522,dev,iou_gain_vs_final,-0.12741200059450147
+bd60b15b22ca,2026-12-17T23:02:11+00:00,HazemOraby,final,segment,adaptive_mean_hysteresis,"{'block_size': 151, 'c_high': 30, 'c_low': 15}",42,0.10272593569065522,dev,better_images,36.0
