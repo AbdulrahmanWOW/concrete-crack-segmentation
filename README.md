@@ -129,6 +129,44 @@ The stage studies tuned one stage at a time, but chained stages interact, so
   image (030) that B finds weakly shrinks below T after the speckle removal, so C gives
   *no action* for 1 of 311 cracked images and B for none.
 
+### Pipeline-B enhancement ablation and stage diagnostics (development split only)
+
+Issue #46 changes **only** Pipeline B's enhancement stage; its median 3x3 denoiser and
+adaptive-mean segmentation (`block_size=151`, `C=30`) remain fixed. Each setting was run
+on all 311 frozen development pairs at 1/4 scale, logged with `stage =
+enhancement_ablation_pipeline`, and saved per image in
+[`experiments/results/enhancement_ablation/`](experiments/results/enhancement_ablation/).
+
+| Enhancement setting | Mean IoU | Std | Mean Dice | Time / image |
+|---|---:|---:|---:|---:|
+| None | 0.5466 | 0.1189 | 0.6988 | 0.055 s |
+| Gaussian 3x3, sigma=0.8 (reference) | **0.5794** | 0.1271 | **0.7248** | 0.084 s |
+| Histogram equalization | 0.0954 | 0.0663 | 0.1683 | 0.056 s |
+| Contrast stretch (2nd-98th percentile) | 0.1417 | 0.0930 | 0.2376 | 0.066 s |
+| Gamma 0.7 | 0.5617 | 0.1134 | 0.7121 | 0.072 s |
+
+**Decision: retain Gaussian 3x3, sigma=0.8 in Pipeline B.** It improves mean IoU by
+0.0328 over no enhancement and is the best setting overall. Gamma 0.7 lifts shadow
+detail and helps the selected unevenly lit image 142 (0.5332 vs 0.5231 for Gaussian),
+but loses 0.0177 mean IoU across the split; it is therefore not a default step.
+Histogram equalization and contrast stretching expand low-contrast tones, but here they
+make the adaptive threshold label much more background texture as crack (mean predicted
+area 13.84% and 9.46%, versus 1.16% for Gaussian), so both strongly hurt IoU.
+
+The stage figures
+[`pipeline_stages_430.png`](report/figures/pipeline_stages_430.png),
+[`pipeline_stages_274.png`](report/figures/pipeline_stages_274.png), and
+[`pipeline_stages_142.png`](report/figures/pipeline_stages_142.png) show every retained
+stage of Pipelines A, B, and C for a notebook-01 typical, low-contrast, and unevenly lit
+development image, respectively, plus histograms before and after enhancement. Pipeline
+A's fixed global threshold nearly loses the crack in the unevenly lit case because one
+cutoff cannot follow its broad brightness variation. Pipeline B's median-plus-Gaussian
+stages leave the histogram nearly unchanged, which is desirable for suppressing fine
+texture but does not correct broad illumination gradients. Its local threshold recovers
+the visible crack better, but can still turn texture into disconnected foreground specks.
+Pipeline C removes many of those small fragments and reconnects gaps, at the cost that a
+tiny isolated crack fragment can be removed along with the speckle.
+
 ### Tuning coverage (spec 3.5, development split only)
 
 Every factor the specification asks to tune was varied one at a time from a fixed

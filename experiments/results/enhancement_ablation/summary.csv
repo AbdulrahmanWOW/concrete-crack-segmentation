@@ -1,0 +1,6 @@
+run_id,setting,stages,images,mean_iou,std_iou,mean_dice,time_per_image_s,mean_area_percent
+873406741350,none,"denoise: median (ksize=3) -> segment: adaptive_mean (block_size=151, c=30)",311,0.5465885124667152,0.11888521744073596,0.6988167728892616,0.05508047234725323,1.1947936671977588
+7d1be8ce7c28,gaussian_3_sigma_0_8,"denoise: median (ksize=3) -> enhance: gaussian (kernel_size=3, sigma=0.8) -> segment: adaptive_mean (block_size=151, c=30)",311,0.5793744335516993,0.12707953973936906,0.7248131154506462,0.08412966881026439,1.159311190132555
+6fdac9cbe1a6,histogram_equalization,"denoise: median (ksize=3) -> enhance: histogram_equalization -> segment: adaptive_mean (block_size=151, c=30)",311,0.09543627288289867,0.06627060936329332,0.16827673932769596,0.05555557041803122,13.838942912768157
+1d4d9eace817,contrast_stretch,"denoise: median (ksize=3) -> enhance: contrast_stretch -> segment: adaptive_mean (block_size=151, c=30)",311,0.1416818289180635,0.09295980193835253,0.23761820054699037,0.06644345884246408,9.456010067034375
+ac525a005ce2,gamma_0_7,"denoise: median (ksize=3) -> enhance: gamma (gamma=0.7) -> segment: adaptive_mean (block_size=151, c=30)",311,0.5617077917698347,0.1133676266829639,0.7121348268623249,0.0721647636656157,0.9703259875195178
