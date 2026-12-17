@@ -3,7 +3,7 @@
 import pandas as pd
 import pytest
 
-from src.evaluate import failure_category_table, select_worst_images
+from src.evaluate import failure_category_table, select_worst_images, _read_table
 
 
 def test_select_worst_images_ranks_lowest_iou_first():
@@ -99,9 +99,8 @@ def test_failure_category_table_preserves_image_ids_from_csv(tmp_path):
         encoding="utf-8",
     )
 
+    parsed = _read_table(path)
     result = failure_category_table(path)
 
+    assert parsed["image"].tolist() == ["030", "031"]
     assert result["count"].tolist() == [2]
-    assert pd.read_csv(path, dtype={"image": "string"})["image"].tolist() == [
-        "030", "031"
-    ]
