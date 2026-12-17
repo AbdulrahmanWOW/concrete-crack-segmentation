@@ -172,3 +172,78 @@ def test_study_grid_brackets_the_chosen_settings():
     for chosen in (load_config(CONFIG_DIR / f"pipeline_{x}.yaml") for x in "ab"):
         label = " -> ".join(stage.label for stage in stages_from_config(chosen))
         assert label in labels
+
+
+def _synthetic_split(tmp_path):
+    """Two 80x100 images with a dark vertical bar (and its mask), plus configs."""
+    import cv2
+    import yaml
+
+    rows = []
+    for name, columns in (("001", [slice(40, 44)]), ("002", [slice(20, 24), slice(70, 74)])):
+        image = np.full((80, 100, 3), 200, dtype=np.uint8)
+        mask = np.zeros((80, 100), dtype=np.uint8)
+        for cols in columns:
+            image[:, cols] = 40
+            mask[:, cols] = 255
+        cv2.imwrite(str(tmp_path / f"{name}.png"), image)
+        cv2.imwrite(str(tmp_path / f"{name}_mask.png"), mask)
+        rows.append(f"{(tmp_path / f'{name}.png').as_posix()}\t"
+                    f"{(tmp_path / f'{name}_mask.png').as_posix()}")
+    (tmp_path / "splits").mkdir()
+    (tmp_path / "splits" / "dev.txt").write_text("\n".join(rows) + "\n", encoding="utf-8")
+    shared = yaml.safe_load((CONFIG_DIR / "default.yaml").read_text(encoding="utf-8"))
+    shared["data"]["splits_dir"] = (tmp_path / "splits").as_posix()
+    shared["data"]["working_scale"] = 1.0
+    shared["experiments"] = {"log_file": (tmp_path / "log.csv").as_posix(),
+                             "figures_dir": (tmp_path / "figures").as_posix(),
+                             "results_dir": (tmp_path / "results").as_posix()}
+    configs = tmp_path / "configs"
+    configs.mkdir()
+    (configs / "default.yaml").write_text(yaml.safe_dump(shared), encoding="utf-8")
+    final = yaml.safe_load((CONFIG_DIR / "final.yaml").read_text(encoding="utf-8"))
+    final["data"] = {"working_scale": 1.0}
+    (configs / "final.yaml").write_text(yaml.safe_dump(final), encoding="utf-8")
+    return configs / "final.yaml"
+
+
+def test_run_writes_the_measured_per_image_table_and_summary(tmp_path):
+    import json
+
+    import pandas as pd
+
+    from src.pipeline import run
+
+    config = _synthetic_split(tmp_path)
+    result = run(config, "dev", author="tester")
+    table = pd.read_csv(tmp_path / "results/pipelines/final_dev_per_image.csv",
+                        dtype={"image": str})
+    stage_columns = ["time_0_denoise_s", "time_1_enhance_s", "time_2_segment_s",
+                     "time_3_refine_s"]
+    assert list(table.columns) == [
+        "image", "iou", "dice", "crack_count", "crack_area_percent", "bounding_boxes",
+        "decision", "time_s", *stage_columns, "time_measure_s"]
+    assert table["image"].tolist() == ["001", "002"]
+    assert table["crack_count"].tolist() == [1, 2]
+    boxes = [json.loads(value) for value in table["bounding_boxes"]]
+    assert [len(b) for b in boxes] == [1, 2]
+    x, y, width, height = boxes[0][0]
+    assert (y, height) == (0, 80) and x <= 40 and x + width >= 44
+    assert (table["decision"] == "inspect").all()
+    assert table["iou"].min() > 0.5
+    assert np.allclose(table["time_s"], table[stage_columns].sum(axis=1))
+    summary = pd.read_csv(tmp_path / "results/pipelines/final_dev_summary.csv")
+    assert summary.loc[0, "images"] == 2
+    assert summary.loc[0, "mean_iou"] == pytest.approx(table["iou"].mean())
+    assert summary.loc[0, "mean_crack_count"] == pytest.approx(1.5)
+    assert result["mean_iou"] == pytest.approx(table["iou"].mean())
+    logged = pd.read_csv(tmp_path / "log.csv")
+    assert set(logged["author"]) == {"tester"} and set(logged["split"]) == {"dev"}
+
+
+def test_run_refuses_the_test_split_without_final(tmp_path):
+    from src.pipeline import run
+
+    with pytest.raises(ValueError, match="used once"):
+        run(_synthetic_split(tmp_path), "test")
+    assert not (tmp_path / "results").exists()

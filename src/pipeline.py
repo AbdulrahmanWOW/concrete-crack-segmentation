@@ -315,28 +315,65 @@ def run(
     config_path: str | Path,
     split: str = "dev",
     *,
+    final: bool = False,
     author: str | None = None,
     log: bool = True,
 ) -> dict[str, object]:
-    """Evaluate a configured pipeline on a split, save per-image scores, log the run."""
+    """Evaluate a configured pipeline on a split, save per-image scores, log the run.
+
+    Writes ``<results_dir>/pipelines/<name>_<split>_per_image.csv`` with one row per
+    image: IoU, Dice, the measurement of the final mask by :func:`src.morphology.measure`
+    (crack count, crack area %, bounding boxes as ``[x, y, width, height]`` at the
+    working scale, decision), ``time_s`` (all stages), the time of each stage and of the
+    measurement. ``<name>_<split>_summary.csv`` holds the one-row summary. The test
+    split is refused unless ``final=True``: it is used once, for the final evaluation.
+    """
+    import json
+
     import pandas as pd
 
     from src.evaluate import evaluate, log_run
+    from src.morphology import measure
 
+    if split not in {"dev", "test"}:
+        raise ValueError("split must be 'dev' or 'test'")
+    if split == "test" and not final:
+        raise ValueError("the test split is used once, for the final evaluation: "
+                         "pass final=True")
     config = load_config(config_path)
     defaults = config["defaults"]
     scale = float(defaults["data"]["working_scale"])
+    threshold = float(defaults["decision"]["inspect_if_crack_area_percent_above"])
     pipeline = Pipeline(config["name"], stages_from_config(config))
     manifest = Path(defaults["data"]["splits_dir"]) / f"{split}.txt"
 
+    measurements: list[dict] = []
+
+    def measured(gray: np.ndarray) -> np.ndarray:
+        mask = pipeline(gray)
+        start = time.perf_counter()
+        result = measure(mask, inspect_threshold=threshold)
+        result["seconds"] = time.perf_counter() - start
+        measurements.append(result)
+        return mask
+
     start = time.perf_counter()
-    table, summary = evaluate(pipeline, manifest, scale=scale)
+    table, summary = evaluate(measured, manifest, scale=scale)
     wall = time.perf_counter() - start
 
     stage_seconds = pipeline.stage_seconds()
-    threshold = float(defaults["decision"]["inspect_if_crack_area_percent_above"])
-    table["decision"] = np.where(table["crack_area_percent"] > threshold,
-                                 "inspect", "no action")
+    table["crack_count"] = [part["crack_count"] for part in measurements]
+    table["bounding_boxes"] = [json.dumps([list(box) for box in part["bounding_boxes"]])
+                               for part in measurements]
+    table["decision"] = [part["decision"] for part in measurements]
+    stage_columns = {f"time_{key}_s": values for key, values in pipeline.timings.items()}
+    table["time_s"] = np.sum(list(stage_columns.values()), axis=0)
+    for column, values in stage_columns.items():
+        table[column] = values
+    table["time_measure_s"] = [part["seconds"] for part in measurements]
+    table = table[["image", "iou", "dice", "crack_count", "crack_area_percent",
+                   "bounding_boxes", "decision", "time_s", *stage_columns,
+                   "time_measure_s"]]
     results = Path(defaults["experiments"]["results_dir"]) / "pipelines"
     results.mkdir(parents=True, exist_ok=True)
     table.to_csv(results / f"{pipeline.name}_{split}_per_image.csv", index=False)
@@ -350,6 +387,19 @@ def run(
         "no_action_rate": float((table["decision"] == "no action").mean()),
         **{f"time_{key}_s": value for key, value in stage_seconds.items()},
     }
+    pd.DataFrame([{
+        "pipeline": pipeline.name, "split": split, "images": len(table),
+        "mean_iou": metrics["mean_iou"], "std_iou": metrics["std_iou"],
+        "best_iou": summary["best"], "best_image": summary["best_image"],
+        "worst_iou": summary["worst"], "worst_image": summary["worst_image"],
+        "mean_dice": metrics["mean_dice"],
+        "mean_crack_count": float(table["crack_count"].mean()),
+        "no_action_rate": metrics["no_action_rate"],
+        "time_per_image_s": metrics["time_per_image_s"],
+        **{f"time_{key}_s": value for key, value in stage_seconds.items()},
+        "time_measure_s": float(table["time_measure_s"].mean()),
+        "wall_total_s": wall, "wall_per_image_s": metrics["wall_per_image_s"],
+    }]).to_csv(results / f"{pipeline.name}_{split}_summary.csv", index=False)
     if log:
         log_run(
             pipeline=pipeline.name, stage="full", method=" -> ".join(
@@ -384,7 +434,8 @@ def main() -> None:
     if args.split == "test" and not args.final:
         parser.error("the test split is used once, for the final evaluation: add --final")
 
-    result = run(args.config, args.split, author=args.author, log=not args.no_log)
+    result = run(args.config, args.split, final=args.final, author=args.author,
+                 log=not args.no_log)
     print(f"{result['name']} on {args.split} ({result['images']} images): "
           f"IoU {result['mean_iou']:.4f} +- {result['std_iou']:.4f}, "
           f"Dice {result['mean_dice']:.4f}, no action for {result['no_action_rate']:.1%}")

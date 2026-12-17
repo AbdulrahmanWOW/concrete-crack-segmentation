@@ -63,8 +63,59 @@ the test set is used once, for the final evaluation.
 
 ## Results
 
-Development-set results until the final evaluation. All numbers are reproducible from
-`experiments/log.csv`.
+### Test set (final evaluation, run once)
+
+The test split (134 images) was used once, after `configs/final.yaml` was frozen on the
+development split (#44). Nothing was changed after this run. One command reproduces the
+final pipeline's test metrics:
+
+```bash
+python -m src.pipeline --config configs/final.yaml --split test --final
+```
+
+| Method | Mean IoU | Std | Best image | Worst image | Mean Dice | Time / image |
+|---|---|---|---|---|---|---|
+| Trivial baseline (threshold 127) | 0.4340 | 0.2120 | 290 (0.8467) | 359 (0.0218) | 0.5700 | 0.001 s |
+| Simple baseline (Otsu + 3×3 opening) | 0.0740 | 0.1642 | 250 (0.8106) | 017 (0.0074) | 0.1094 | 0.003 s |
+| **Final pipeline** | **0.6307** | **0.1362** | 290 (0.8869) | 328 (0.0505) | **0.7636** | 0.121 s |
+
+- **The final pipeline beats the trivial baseline on 129 of the 134 test images**
+  (mean gain +0.197 IoU); half the images score 0.64 or more, and 5 score below 0.3.
+- **Test agrees with development** (0.6307 vs 0.6208 IoU, standard error about 0.012 on
+  134 images), so choosing every setting on the development split did not overfit it.
+- **One missed crack:** image 328 gets *no action*. Its predicted crack area is 0.026 %,
+  below T = 0.05 %, and its IoU is 0.05. It is the only test image under T (the next
+  smallest area is 0.28 %). The 20 worst images go to the failure analysis (#49):
+  [`experiments/results/final_test_worst20.csv`](experiments/results/final_test_worst20.csv).
+- **Speed (CPU, one process):** 0.121 s per image for the pipeline (denoise 0.054,
+  enhance 0.054, segment 0.002, refine 0.011 s) plus 0.005 s for the measurement; with
+  JPEG loading 0.32 s. **The whole test set takes 43 s**, far below the 10-minute limit.
+- **Output for every test image** in
+  [`final_test_per_image.csv`](experiments/results/pipelines/final_test_per_image.csv):
+  IoU, Dice, crack count, crack area %, bounding boxes (`[x, y, width, height]` at the
+  1/4 working scale) and the decision from `src.morphology.measure`, and the time of
+  each stage. Summaries: `final_test_summary.csv` and
+  `experiments/results/test_summary.csv`.
+
+Noise robustness on the test set, with the same grid as on development
+(`python -m src.robustness --configs configs/final.yaml --split test --final`). Mean IoU
+± std over 3 seeds:
+
+| Noise | Low | Medium | High |
+|---|---|---|---|
+| none | 0.6307 | | |
+| Gaussian (σ 5 / 15 / 25) | 0.6300 ± 0.0002 | 0.6232 ± 0.0001 | 0.6103 ± 0.0004 |
+| Poisson | 0.6297 ± 0.0002 | 0.6219 ± 0.0003 | 0.6083 ± 0.0005 |
+| Speckle | 0.6298 ± 0.0000 | 0.6213 ± 0.0001 | 0.6047 ± 0.0003 |
+| Salt-and-pepper (1 / 5 / 10 %) | 0.6246 ± 0.0005 | 0.5939 ± 0.0004 | 0.5369 ± 0.0012 |
+
+The pattern is the one seen on development: at most −0.026 IoU under heavy Gaussian,
+Poisson and speckle noise, and −0.094 under 10 % salt-and-pepper, the known weak point
+of the mean filter (see Noise robustness below).
+
+### Development set
+
+All numbers are reproducible from `experiments/log.csv`.
 
 | Pipeline | Mean IoU | Std | Mean Dice | Time / image |
 |---|---|---|---|---|
@@ -400,6 +451,7 @@ python -m src.pipeline --config configs/pipeline_b.yaml --split dev   # one pipe
 python -m src.pipeline --config configs/pipeline_b.yaml --diagram     # block diagram
 python -m src.pipeline --config configs/final.yaml --split dev       # final pipeline on dev
 python -m src.pipeline --config configs/final.yaml --split test --final  # final test, once (#50)
+python -m src.robustness --configs configs/final.yaml --split test --final  # once (#50)
 python -m src.run_pipeline path/to/image.jpg        # (planned) full pipeline on one image
 python app/app.py                                   # (planned) demo
 ```
