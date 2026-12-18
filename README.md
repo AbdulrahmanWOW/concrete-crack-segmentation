@@ -35,7 +35,9 @@ barely finds, IoU 0.03), while the first choice of 0.5 % would miss 23. The smal
 annotated crack covers 0.39 % of its image, but the pipeline under-segments the hardest
 images, so T must sit well below that. Going lower than 0.05 % approaches the 32-pixel
 speckle filter of Pipeline C, so a few leftover specks would trigger an inspection. T is
-stored in `configs/default.yaml`. The dataset was built for segmentation and every image
+stored in `configs/default.yaml` and `configs/final.yaml`. With the final pipeline no
+development image falls below T (smallest predicted area 0.087 %), and on the test split
+one of 134 cracked images does (image 328, 0.026 %). The dataset was built for segmentation and every image
 contains a crack, so the false-alarm rate on crack-free surfaces cannot be measured here;
 this is a stated limitation.
 

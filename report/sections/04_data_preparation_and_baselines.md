@@ -37,7 +37,7 @@ missed cracks and false alarms and is not inflated by the large background. Dice
 reported as well, and PSNR measures restoration quality. Two empty masks score 1 by
 convention.
 
-**Controlled degradation** (`degrade`, used for the robustness tests in Section 5). The function adds Gaussian, speckle,
+**Controlled degradation** (`degrade`, used for the robustness tests in Section 4). The function adds Gaussian, speckle,
 Poisson or salt-and-pepper noise with a fixed seed, reusing the restoration module's
 noise models. The real photos have a noise of only about 1.2 gray levels. The three
 levels of Gaussian, speckle and Poisson are therefore set to the same noise std at

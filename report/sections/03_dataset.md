@@ -16,7 +16,7 @@ pairs**; the 13 masks without a usable image are excluded.
 orientation 6 (rotate to portrait), while their masks are stored already rotated.
 Reading the files without EXIF, as our first loader did, gives 109 of the 311
 development images a mask that does not match the photo, so the shared loader honours
-EXIF orientation (Section 4). Masks are JPEGs too, so their edges carry compression
+EXIF orientation (Section 3.1). Masks are JPEGs too, so their edges carry compression
 gray levels; they are binarised at > 127.
 
 **Split.** The 445 pairs are split once, with a seeded random permutation (seed 42), into
