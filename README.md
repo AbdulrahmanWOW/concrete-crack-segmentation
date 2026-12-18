@@ -87,6 +87,15 @@ python -m src.pipeline --config configs/final.yaml --split test --final
   below T = 0.05 %, and its IoU is 0.05. It is the only test image under T (the next
   smallest area is 0.28 %). The 20 worst images go to the failure analysis (#49):
   [`experiments/results/final_test_worst20.csv`](experiments/results/final_test_worst20.csv).
+- **Failure analysis of the 20 worst test images**
+  ([`final_test_failure_analysis.md`](experiments/results/final_test_failure_analysis.md)):
+  - Categories: faint or thin crack missed 9, dark stains or texture detected 6, crack
+    wider in the ground truth than detected 5.
+  - The pipeline mostly misses crack pixels (mean recall 0.48, precision 0.75), and the
+    loss happens at the **segment** stage. A crack pixel must be 30 grey levels below its
+    local mean.
+  - The proposed fix, hysteresis from c 30 down to c 25, 20 or 15, lowers dev IoU by
+    0.013 to 0.127, so the final configuration stays as frozen.
 - **Speed (CPU, one process):** 0.121 s per image for the pipeline (denoise 0.054,
   enhance 0.054, segment 0.002, refine 0.011 s) plus 0.005 s for the measurement; with
   JPEG loading 0.32 s. **The whole test set takes 43 s**, far below the 10-minute limit.
