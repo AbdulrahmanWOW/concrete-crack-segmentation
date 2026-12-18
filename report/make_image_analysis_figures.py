@@ -100,9 +100,9 @@ def save_enhancement_comparison(stats: pd.DataFrame) -> Path:
         before = load_image(stats.loc[name, "path"], scale=SCALE)
         after = enhance(before, method, **params)
         axes[row, 0].imshow(before, cmap="gray", vmin=0, vmax=255)
-        axes[row, 0].set_title(f"{label}: {name} (before)")
+        axes[row, 0].set_title(f"{label}: {name}")
         axes[row, 1].imshow(after, cmap="gray", vmin=0, vmax=255)
-        axes[row, 1].set_title(f"after {method.replace('_', ' ')}")
+        axes[row, 1].set_title("gamma 0.7" if method == "gamma" else "equalised")
         axes[row, 2].hist(before.ravel(), bins=256, range=(0, 256), alpha=0.65,
                           label="before")
         axes[row, 2].hist(after.ravel(), bins=256, range=(0, 256), alpha=0.65,
