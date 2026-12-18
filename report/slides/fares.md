@@ -7,8 +7,8 @@
 - **Cracks are rare and darker:** median coverage **1.16 %**; background minus crack
   intensity is positive in all 311 development images (median **69.5** gray levels)
 - **Illumination varies:** median blurred-background span **76** gray levels; image 142
-  reaches **182**, so one global cutoff misses part of the crack
-- **Gaussian 3 x 3 is the enhancement choice:** Pipeline B IoU **0.5794** versus
+  reaches **182**, so a global cutoff marks dark background as crack (**IoU 0.146**)
+- **Gaussian 3 × 3 is the enhancement choice:** Pipeline B IoU **0.5794** versus
   **0.5466** with no enhancement; it wins on **290/311** images
 - **Do not use global contrast expansion:** gamma 0.7 reaches **0.5617**; equalisation
   and contrast stretching inflate texture into false cracks (IoU **0.0954** and **0.1417**)
@@ -29,8 +29,9 @@
   separates every pixel.
 - **0:25--0:50:** Illumination changes across a photograph. The median blurred-background
   span is 76 gray levels, and image 142 reaches 182. On the right, Pipeline A uses one
-  global cutoff and loses much of the crack. Pipeline B uses a local threshold and follows
-  the changing background more effectively.
+  global cutoff and keeps the crack, but marks the dark lower-right corner as foreground.
+  Its IoU is 0.146. Pipeline B's local threshold follows the changing background and
+  reaches 0.523.
 - **0:50--1:15:** I implemented and tested point transforms, equalisation, three smoothing
   filters, and Laplacian and gradient sharpening. Our NumPy histogram equalisation and
   Laplacian match OpenCV, and the hand-worked examples and border rules are in the tests.

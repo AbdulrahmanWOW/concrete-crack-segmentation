@@ -30,9 +30,9 @@ EXIF fix. Image 104 has an unlabelled secondary crack, and 183, 453 and 562 have
 clearly wider than the visible crack in places. The masks were not edited; these are
 label noise that limits the IoU any method can reach.
 
-**Image analysis.** Fares measured all 311 development pairs at the 1/4 working scale
+**Image analysis.** We measured all 311 development pairs at the 1/4 working scale
 with the shared loader. The images are oriented grayscale `uint8` in [0, 255] and masks
-are aligned binary `uint8` in {0, 1}; the usual working size is 1008 x 756. The median
+are aligned binary `uint8` in {0, 1}; the usual working size is 1008 × 756. The median
 crack covers 1.16 % of an image (range 0.39--8.68 %). Mask labels show that the
 background is brighter than the crack in every image: the median difference is 69.5
 gray levels and the median contrast-to-noise ratio (CNR) is 2.02. Thus a dark-pixel
@@ -46,7 +46,7 @@ Their overlapping crack/background histograms explain why intensity alone cannot
 separate every crack pixel from concrete texture.
 
 *Fig. 1.* Mask-based histograms for three typical (264, 503, 381) and three difficult
-(142, 376, 132) development images. Each panel compares annotated crack and background
+(142, 132, 287) development images. Each panel compares annotated crack and background
 pixels at 1/4 scale (`report/figures/03_histograms.png`).
 
 We estimate broad illumination by Gaussian blurring with sigma 20 at 1/4 scale, which
