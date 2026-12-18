@@ -7,6 +7,7 @@ from src.pipeline import (
     CONFIG_DIR,
     Pipeline,
     Stage,
+    _diagram_param,
     load_config,
     pipeline_a,
     pipeline_b,
@@ -165,6 +166,12 @@ def test_block_diagram_needs_only_the_configured_stages(tmp_path):
     path = save_block_diagram(config["name"], stages_from_config(config),
                               tmp_path / "c.png", scale=0.25)
     assert path.is_file() and path.stat().st_size > 1000
+
+
+def test_block_diagram_puts_each_refine_op_on_its_own_line():
+    ops = ["closing", {"op": "remove_small_objects", "min_size": 32}]
+    assert _diagram_param("ops", ops) == "closing\nremove_small_objects\n  min_size=32"
+    assert _diagram_param("se_size", 5) == "se_size=5"
 
 
 def test_study_grid_brackets_the_chosen_settings():

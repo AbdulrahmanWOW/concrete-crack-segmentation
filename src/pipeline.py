@@ -261,6 +261,20 @@ def pipeline_c(gray: np.ndarray) -> np.ndarray:
     return _named("c")(gray)
 
 
+def _diagram_param(key: str, value: object) -> str:
+    """One parameter as box text; a list of refine ops gets one line per op."""
+    if key == "ops" and isinstance(value, list):
+        lines = []
+        for op in value:
+            if isinstance(op, dict):
+                extra = " ".join(f"{k}={v}" for k, v in op.items() if k != "op")
+                lines.append(f"{op['op']}\n  {extra}" if extra else op["op"])
+            else:
+                lines.append(str(op))
+        return "\n".join(lines)
+    return f"{key}={value}"
+
+
 def save_block_diagram(
     name: str, stages: list[Stage], path: str | Path, scale: float
 ) -> Path:
@@ -279,7 +293,7 @@ def save_block_diagram(
     boxes.append(("load_image", f"EXIF orientation,\ngrayscale,\nresize x{scale:g}"))
     arrows = ["RGB uint8, 0-255", gray]
     for stage in stages:
-        params = "\n".join(f"{key}={value}" for key, value in stage.params.items())
+        params = "\n".join(_diagram_param(key, value) for key, value in stage.params.items())
         title = f"{stage.name}" + (f"\n{stage.method}" if stage.method else "")
         boxes.append((title, params))
         arrows.append(gray if stage.name in GRAY_STAGES else mask)
