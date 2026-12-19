@@ -5,7 +5,7 @@
 **Title:** Restoration, Frequency Analysis & Lossless Mask Compression
 
 - **Photos are texture-limited, not noise-limited:** flat-patch MAD `σ̂ = 1.16` gray levels
-  across 311 dev images (`0.00–2.57`); NumPy filters verified against OpenCV/SciPy
+  across 311 dev images (`0.00–2.57`); seven NumPy filters verified against OpenCV/SciPy
   (`np.array_equal`) and padded 2× DFT (`max |diff| = 0.036` vs spatial Gaussian)
 - **PSNR & Pipeline B denoise trade-off (#47):**
   - **Mean 3×3** wins clean (**0.599** vs Median **0.579** IoU) and Gaussian noise
@@ -21,33 +21,26 @@
 **Figures on slide:**
 - Left: `report/figures/04_restoration_noise_filters.png` (dev `011` RGB crop, 4 noise
   models, and S&P 10% restoration comparison)
-- Top-right: `report/figures/04_frequency_spectra_ringing.png` (centred spectrum + Ideal
-  Gibbs ringing vs Butterworth)
+- Top-right: `report/figures/04_frequency_spectra_ringing.png` (three centred spectra,
+  and the ideal vs Butterworth profile across the crack)
 - Bottom-right: `report/figures/04_denoise_noise_ablation.png` (Pipeline B IoU under
   Gaussian vs S&P noise)
 
 ## Speaker notes (timing: 1 min 30 s)
 
-- **0:00–0:25 — Noise models & PSNR study:** Before choosing a denoiser, we estimated
-  sensor noise on the flattest patches of the 311 development photos: the median residual
-  is only 1.16 gray levels, so the images are limited by concrete grit rather than camera
-  noise. We benchmarked nine classical NumPy filters—all verified against OpenCV and SciPy
-  and using edge replication for order statistics and reflect101 for means—across Gaussian
-  and salt-and-pepper noise. On impulse noise, 3×3 median leads every level at 35.6–36.8 dB,
-  whereas geometric mean collapses to 13.3 dB because one black pepper pixel pulls down the
-  log-product.
-- **0:25–0:55 — Spatial vs frequency & ringing:** Next we normalized DFT cutoffs to cycles
-  per pixel with 2× reflect padding so circular masks stay isotropic on 1008×756 images
-  without border wrap-around. In the centred spectra, cracks produce high-frequency streaks
-  perpendicular to their direction. Inside Pipeline B, a frequency Gaussian at the matching
-  `D0 = 0.199` matches the spatial 3×3 Gaussian at 0.583 vs 0.579 IoU, but costs 5× longer;
-  meanwhile an Ideal filter at `D0 = 0.099` drops nearly 3 IoU points due to visible Gibbs
-  ringing around the crack, whereas order-2 Butterworth avoids severe ringing. So we keep
-  spatial filtering.
-- **0:55–1:30 — Denoise trade-off & compression bonus:** Testing the denoise stage inside
-  Pipeline B revealed a key trade-off: because the raw photos have almost no impulse noise,
-  3×3 mean beats 3×3 median on clean images (0.599 vs 0.579) and Gaussian noise, which is
-  why the final pipeline adopted the 3×3 mean for 0.621 dev IoU (and 0.631 on test)—while
-  keeping median as the salt-and-pepper-robust alternative in Pipeline C. Finally, as a
-  spec-7 bonus, lossless row-major run-length encoding compresses all 311 sparse final dev
-  masks by 308.7× vs `uint8` (38.6× vs 1-bit packed) with exact `np.array_equal` recovery.
+- **0:00–0:25 — Noise and PSNR:** On the flattest patches of the 311 development photos,
+  the noise is only 1.16 gray levels, so the photos are limited by concrete texture, not
+  camera noise. We tested seven NumPy filters, all checked against OpenCV and SciPy, under
+  Gaussian and salt-and-pepper noise. The 3×3 median wins every impulse level, about
+  36 dB, while the geometric mean collapses to 13 dB.
+- **0:25–0:55 — Frequency filters and ringing:** Cutoffs are in cycles per pixel, with
+  reflect padding against wrap-around. Cracks add streaks across the spectrum. Inside
+  Pipeline B, a frequency Gaussian at the matching cutoff equals the spatial 3×3 Gaussian,
+  0.583 against 0.579 IoU, but takes five times longer. The ideal filter rings beside the
+  crack, as the profile shows, and loses about 3 IoU points; Butterworth does not. So we
+  keep spatial filtering.
+- **0:55–1:30 — Denoising and compression:** Because the photos have almost no impulse
+  noise, the 3×3 mean beats the median on clean images, 0.599 against 0.579, so the final
+  pipeline uses it: 0.621 on dev and 0.631 on test. The median stays the choice for
+  salt-and-pepper noise. As a bonus, run-length encoding stores all 311 masks 309 times
+  smaller than raw bytes, and decodes them exactly.

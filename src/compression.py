@@ -13,16 +13,20 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 import struct
+import time
 
 import numpy as np
 import pandas as pd
 
 from src.data import load_image, load_mask, read_split
+from src.evaluate import log_run
 from src.pipeline import load_config, pipeline_from_config
 
 _HEADER = struct.Struct(">IIB")
-DEFAULT_CONFIG = Path("configs/final.yaml")
-DEFAULT_OUT = Path("experiments/restoration_frequency")
+ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_CONFIG = ROOT / "configs" / "final.yaml"
+DEFAULT_OUT = ROOT / "experiments" / "restoration_frequency"
+DEFAULT_LOG = ROOT / "experiments" / "log.csv"
 
 
 def _validate_binary_mask(mask: np.ndarray) -> np.ndarray:
@@ -101,27 +105,72 @@ def decode_rle(payload: bytes) -> np.ndarray:
     return np.repeat(values, runs).reshape((height, width))
 
 
+def summarise_compression(per_image: pd.DataFrame) -> pd.DataFrame:
+    """Return the two-row summary (final-pipeline and ground-truth masks) of a run."""
+    raw_total = int(per_image["raw_uint8_bytes"].sum())
+    packed_total = int(per_image["packed_1bit_bytes"].sum())
+    pred_total = int(per_image["pred_rle_bytes"].sum())
+    gt_total = int(per_image["gt_rle_bytes"].sum())
+    summary = pd.DataFrame([
+        {
+            "mask_source": "final_pipeline_pred",
+            "images": len(per_image),
+            "total_raw_uint8_bytes": raw_total,
+            "total_packed_1bit_bytes": packed_total,
+            "total_rle_bytes": pred_total,
+            "mean_rle_bytes": float(per_image["pred_rle_bytes"].mean()),
+            "overall_ratio_vs_uint8": raw_total / pred_total,
+            "overall_ratio_vs_1bit": packed_total / pred_total,
+            "mean_ratio_vs_uint8": float(per_image["pred_ratio_vs_uint8"].mean()),
+            "mean_ratio_vs_1bit": float(per_image["pred_ratio_vs_1bit"].mean()),
+            "min_rle_bytes": int(per_image["pred_rle_bytes"].min()),
+            "max_rle_bytes": int(per_image["pred_rle_bytes"].max()),
+        },
+        {
+            "mask_source": "ground_truth",
+            "images": len(per_image),
+            "total_raw_uint8_bytes": raw_total,
+            "total_packed_1bit_bytes": packed_total,
+            "total_rle_bytes": gt_total,
+            "mean_rle_bytes": float(per_image["gt_rle_bytes"].mean()),
+            "overall_ratio_vs_uint8": raw_total / gt_total,
+            "overall_ratio_vs_1bit": packed_total / gt_total,
+            "mean_ratio_vs_uint8": float(per_image["gt_ratio_vs_uint8"].mean()),
+            "mean_ratio_vs_1bit": float(per_image["gt_ratio_vs_1bit"].mean()),
+            "min_rle_bytes": int(per_image["gt_rle_bytes"].min()),
+            "max_rle_bytes": int(per_image["gt_rle_bytes"].max()),
+        },
+    ])
+    return summary
+
+
 def measure_dev_mask_compression(
     config_path: str | Path = DEFAULT_CONFIG,
     output_dir: str | Path = DEFAULT_OUT,
     *,
     manifest: str | Path | None = None,
+    log_path: str | Path | None = DEFAULT_LOG,
+    author: str | None = "fatemahfathy",
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Measure lossless RLE compression ratio on dev final-pipeline and ground-truth masks."""
+    """Measure lossless RLE compression ratio on dev final-pipeline and ground-truth masks.
+
+    Each mask source is logged once with ``log_run`` (pass ``log_path=None`` to skip).
+    """
     config = load_config(config_path)
     defaults = config["defaults"]
     dev_manifest = (
         Path(manifest) if manifest is not None
-        else Path(defaults["data"]["splits_dir"]) / "dev.txt"
+        else ROOT / defaults["data"]["splits_dir"] / "dev.txt"
     )
     if dev_manifest.stem.lower() != "dev":
         raise ValueError(f"Mask compression study is dev-only; refusing {dev_manifest}")
 
     scale = float(defaults["data"]["working_scale"])
     pipeline = pipeline_from_config(config_path)
-    pairs = read_split(dev_manifest)
+    pairs = read_split(dev_manifest, data_root=ROOT)
 
     rows: list[dict[str, object]] = []
+    start = time.perf_counter()
     for image_path, mask_path in pairs:
         gray = load_image(image_path, scale=scale)
         gt = load_mask(mask_path, scale=scale)
@@ -157,42 +206,34 @@ def measure_dev_mask_compression(
     out_dir.mkdir(parents=True, exist_ok=True)
     per_image.to_csv(out_dir / "mask_compression_dev.csv", index=False)
 
-    raw_total = int(per_image["raw_uint8_bytes"].sum())
-    packed_total = int(per_image["packed_1bit_bytes"].sum())
-    pred_total = int(per_image["pred_rle_bytes"].sum())
-    gt_total = int(per_image["gt_rle_bytes"].sum())
-    summary = pd.DataFrame([
-        {
-            "mask_source": "final_pipeline_pred",
-            "images": len(per_image),
-            "total_raw_uint8_bytes": raw_total,
-            "total_packed_1bit_bytes": packed_total,
-            "total_rle_bytes": pred_total,
-            "mean_rle_bytes": float(per_image["pred_rle_bytes"].mean()),
-            "overall_ratio_vs_uint8": raw_total / pred_total,
-            "overall_ratio_vs_1bit": packed_total / pred_total,
-            "mean_ratio_vs_uint8": float(per_image["pred_ratio_vs_uint8"].mean()),
-            "mean_ratio_vs_1bit": float(per_image["pred_ratio_vs_1bit"].mean()),
-            "min_rle_bytes": int(per_image["pred_rle_bytes"].min()),
-            "max_rle_bytes": int(per_image["pred_rle_bytes"].max()),
-        },
-        {
-            "mask_source": "ground_truth",
-            "images": len(per_image),
-            "total_raw_uint8_bytes": raw_total,
-            "total_packed_1bit_bytes": packed_total,
-            "total_rle_bytes": gt_total,
-            "mean_rle_bytes": float(per_image["gt_rle_bytes"].mean()),
-            "overall_ratio_vs_uint8": raw_total / gt_total,
-            "overall_ratio_vs_1bit": packed_total / gt_total,
-            "mean_ratio_vs_uint8": float(per_image["gt_ratio_vs_uint8"].mean()),
-            "mean_ratio_vs_1bit": float(per_image["gt_ratio_vs_1bit"].mean()),
-            "min_rle_bytes": int(per_image["gt_rle_bytes"].min()),
-            "max_rle_bytes": int(per_image["gt_rle_bytes"].max()),
-        },
-    ])
+    summary = summarise_compression(per_image)
     summary.to_csv(out_dir / "mask_compression_summary.csv", index=False)
+    if log_path is not None:
+        seconds = (time.perf_counter() - start) / len(per_image)
+        log_compression_summary(summary, seconds, defaults["split"]["seed"],
+                                author=author, log_path=log_path)
     return per_image, summary
+
+
+def log_compression_summary(
+    summary: pd.DataFrame,
+    seconds_per_image: float,
+    seed: int,
+    *,
+    author: str | None = "fatemahfathy",
+    log_path: str | Path = DEFAULT_LOG,
+) -> None:
+    """Log each mask source of a dev compression summary with ``log_run``."""
+    for record in summary.to_dict("records"):
+        log_run(
+            pipeline="final", stage="compression", method="rle_leb128",
+            params={"mask_source": record["mask_source"]},
+            seed=seed, time_s=seconds_per_image, split="dev",
+            metrics={"overall_ratio_vs_uint8": record["overall_ratio_vs_uint8"],
+                     "overall_ratio_vs_1bit": record["overall_ratio_vs_1bit"],
+                     "mean_rle_bytes": record["mean_rle_bytes"]},
+            author=author, log_path=log_path,
+        )
 
 
 def main() -> None:

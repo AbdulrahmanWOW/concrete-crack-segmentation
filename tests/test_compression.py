@@ -3,6 +3,7 @@ from pathlib import Path
 
 import cv2
 import numpy as np
+import pandas as pd
 import pytest
 
 from src.compression import decode_rle, encode_rle, measure_dev_mask_compression
@@ -76,9 +77,13 @@ def test_measure_dev_mask_compression_rejects_test_and_runs_on_dev(tmp_path: Pat
         f"{(img_dir / '001.jpg').as_posix()}\t{(msk_dir / '001.jpg').as_posix()}\n",
         encoding="utf-8",
     )
+    log = tmp_path / "log.csv"
     per_img, summary = measure_dev_mask_compression(
-        "configs/final.yaml", tmp_path / "out", manifest=manifest
+        "configs/final.yaml", tmp_path / "out", manifest=manifest, log_path=log
     )
+    logged = pd.read_csv(log)
+    assert set(logged["split"]) == {"dev"}
+    assert len(logged) == 6  # two mask sources x three metrics
     assert len(per_img) == 1
     assert len(summary) == 2
     assert (tmp_path / "out" / "mask_compression_summary.csv").is_file()
