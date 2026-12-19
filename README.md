@@ -469,6 +469,56 @@ python -m src.run_pipeline --benchmark              # time every dev image from 
 python -m app.app                                   # Gradio demo, then open the local URL
 ```
 
+### Reproducibility check (#54)
+
+Checked on 19 Dec 2026, on a fresh clone of `main` (7703679) with a fresh venv and the
+pinned `requirements.txt` (`pip check` clean), on two machines:
+
+- a Linux container (Python 3.13.18);
+- a Linux VM on a laptop (Python 3.13.15, Intel i7-7820HQ).
+
+| Command | Result |
+| --- | --- |
+| `pytest` | 322 passed, no warnings (both machines) |
+| `flake8 src tests app` | clean |
+| `python -m data.download ...` (from the extracted Mendeley archive) | 445 pairs; the same image IDs and statuses as the committed `data/pairing_report.csv` (only the path column differs) |
+| `python -m src.data ...` | `data/splits/dev.txt` and `test.txt` byte-identical to the committed split |
+| `python -m src.baselines --skip-dev-study` | trivial 0.4493, Otsu + opening 0.0632; every per-image IoU, Dice and area identical |
+| `python -m src.pipeline --config configs/final.yaml --split dev` | mean IoU 0.620835, Dice 0.756759; every per-image IoU, Dice, area, count and decision identical; 0.096 s per image (0.371 s with loading), 116 s in all |
+| `python -m src.run_pipeline photo.jpg`, `python -m app.app` (PR #77) | run, and the demo serves its page |
+
+Run with `python -W default`, none of these commands prints a warning. Only the timing
+columns of the result files change between runs.
+
+**Google Colab (free CPU, 2 cores, Python 3.13.18), 19 Dec 2026.** Colab cannot download
+the dataset itself, because Mendeley refuses scripted downloads. Upload the "Download All"
+zip from the Mendeley record to `/content` (Files panel, Upload), then run:
+
+```bash
+!git clone https://github.com/AbdulrahmanWOW/concrete-crack-segmentation.git
+!cd concrete-crack-segmentation && pip install -q -r requirements.txt
+!pip install -q -U bottleneck
+!cd /content && mkdir -p ext && unzip -q concrete-crack-segmentation.zip -d ext
+!cd /content/ext && unrar x -o+ -idq concreteCrackSegmentationDataset.rar
+!cd concrete-crack-segmentation && python -m data.download --images /content/ext/rgb --masks /content/ext/BW --output data/raw
+!cd concrete-crack-segmentation && python -m src.data --images data/raw/images --masks data/raw/masks && git diff --quiet data/splits && echo SPLIT_UNCHANGED
+!cd concrete-crack-segmentation && python -m pytest -q
+!cd concrete-crack-segmentation && time python -m src.pipeline --config configs/final.yaml --split test --final --no-log
+```
+
+Run on Colab, these steps gave the following:
+- The archive gives 445 pairs; `rgb/593.JPG` fails its checksum, as in `data/README.md`.
+- The split is unchanged, and `pytest` passes (322).
+- The test run reproduces the frozen result (IoU 0.6307 ± 0.1362, Dice 0.7636; every
+  per-image IoU, Dice, area, count and decision identical) in **38 s**, far under the
+  10-minute limit. `experiments/log.csv` stays unchanged.
+
+Notes:
+- `pip install` reports conflicts with packages Colab preinstalls (`google-colab` wants
+  pandas 2.2.3, `numba` wants numpy < 2.5). They are not used by this project.
+- Colab's preinstalled `bottleneck` 1.4.2 makes pandas 3.1.1 print a warning on import.
+  The `pip install -U bottleneck` line removes it, and then no command prints a warning.
+
 ## Repository structure
 
 ```
