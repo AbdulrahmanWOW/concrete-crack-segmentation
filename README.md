@@ -463,8 +463,10 @@ python -m src.pipeline --config configs/pipeline_b.yaml --diagram     # block di
 python -m src.pipeline --config configs/final.yaml --split dev       # final pipeline on dev
 python -m src.pipeline --config configs/final.yaml --split test --final  # final test, once (#50)
 python -m src.robustness --configs configs/final.yaml --split test --final  # once (#50)
-python -m src.run_pipeline path/to/image.jpg        # (planned) full pipeline on one image
-python app/app.py                                   # (planned) demo
+python -m src.run_pipeline path/to/image.jpg        # final pipeline on one photo (JSON out)
+python -m src.run_pipeline photo.jpg --mask m.png --overlay o.png   # also save mask/overlay
+python -m src.run_pipeline --benchmark              # time every dev image from its file
+python -m app.app                                   # Gradio demo, then open the local URL
 ```
 
 ## Repository structure
