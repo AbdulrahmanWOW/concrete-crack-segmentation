@@ -488,23 +488,34 @@ pinned `requirements.txt` (`pip check` clean), on two machines:
 Run with `python -W default`, none of these commands prints a warning. Only the timing
 columns of the result files change between runs.
 
-**Google Colab (free CPU).** Upload the Mendeley archive and extract its `rgb/` and `BW/`
-folders to `/content`, then run:
+**Google Colab (free CPU, 2 cores, Python 3.13.18), 19 Dec 2026.** Colab cannot download
+the dataset itself, because Mendeley refuses scripted downloads. Upload the "Download All"
+zip from the Mendeley record to `/content` (Files panel, Upload), then run:
 
 ```bash
 !git clone https://github.com/AbdulrahmanWOW/concrete-crack-segmentation.git
-%cd concrete-crack-segmentation
-!pip install -q -r requirements.txt
-!python -m data.download --images /content/rgb --masks /content/BW --output data/raw
-!python -m src.data --images data/raw/images --masks data/raw/masks
-!git diff --exit-code data/splits && echo "split unchanged"
-!pytest -q
-!time python -m src.pipeline --config configs/final.yaml --split test --final --no-log
+!cd concrete-crack-segmentation && pip install -q -r requirements.txt
+!pip install -q -U bottleneck
+!cd /content && mkdir -p ext && unzip -q concrete-crack-segmentation.zip -d ext
+!cd /content/ext && unrar x -o+ -idq concreteCrackSegmentationDataset.rar
+!cd concrete-crack-segmentation && python -m data.download --images /content/ext/rgb --masks /content/ext/BW --output data/raw
+!cd concrete-crack-segmentation && python -m src.data --images data/raw/images --masks data/raw/masks && git diff --quiet data/splits && echo SPLIT_UNCHANGED
+!cd concrete-crack-segmentation && python -m pytest -q
+!cd concrete-crack-segmentation && time python -m src.pipeline --config configs/final.yaml --split test --final --no-log
 ```
 
-The last command only reproduces the frozen test result (mean IoU 0.6307). `--no-log`
-leaves `experiments/log.csv` unchanged. It must finish in under 10 minutes; on the
-laptop above, the whole dev split (311 images) takes 116 s.
+Run on Colab, these steps gave the following:
+- The archive gives 445 pairs; `rgb/593.JPG` fails its checksum, as in `data/README.md`.
+- The split is unchanged, and `pytest` passes (322).
+- The test run reproduces the frozen result (IoU 0.6307 ± 0.1362, Dice 0.7636; every
+  per-image IoU, Dice, area, count and decision identical) in **38 s**, far under the
+  10-minute limit. `experiments/log.csv` stays unchanged.
+
+Notes:
+- `pip install` reports conflicts with packages Colab preinstalls (`google-colab` wants
+  pandas 2.2.3, `numba` wants numpy < 2.5). They are not used by this project.
+- Colab's preinstalled `bottleneck` 1.4.2 makes pandas 3.1.1 print a warning on import.
+  The `pip install -U bottleneck` line removes it, and then no command prints a warning.
 
 ## Repository structure
 
