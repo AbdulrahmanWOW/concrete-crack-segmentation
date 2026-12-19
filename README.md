@@ -467,6 +467,45 @@ python -m src.run_pipeline path/to/image.jpg        # (planned) full pipeline on
 python app/app.py                                   # (planned) demo
 ```
 
+### Reproducibility check (#54)
+
+Checked on 19 Dec 2026, on a fresh clone of `main` (7703679) with a fresh venv and the
+pinned `requirements.txt` (`pip check` clean), on two machines:
+
+- a Linux container (Python 3.13.18);
+- a Linux VM on a laptop (Python 3.13.15, Intel i7-7820HQ).
+
+| Command | Result |
+| --- | --- |
+| `pytest` | 322 passed, no warnings (both machines) |
+| `flake8 src tests app` | clean |
+| `python -m data.download ...` (from the extracted Mendeley archive) | 445 pairs; the same image IDs and statuses as the committed `data/pairing_report.csv` (only the path column differs) |
+| `python -m src.data ...` | `data/splits/dev.txt` and `test.txt` byte-identical to the committed split |
+| `python -m src.baselines --skip-dev-study` | trivial 0.4493, Otsu + opening 0.0632; every per-image IoU, Dice and area identical |
+| `python -m src.pipeline --config configs/final.yaml --split dev` | mean IoU 0.620835, Dice 0.756759; every per-image IoU, Dice, area, count and decision identical; 0.096 s per image (0.371 s with loading), 116 s in all |
+| `python -m src.run_pipeline photo.jpg`, `python -m app.app` (PR #77) | run, and the demo serves its page |
+
+Run with `python -W default`, none of these commands prints a warning. Only the timing
+columns of the result files change between runs.
+
+**Google Colab (free CPU).** Upload the Mendeley archive and extract its `rgb/` and `BW/`
+folders to `/content`, then run:
+
+```bash
+!git clone https://github.com/AbdulrahmanWOW/concrete-crack-segmentation.git
+%cd concrete-crack-segmentation
+!pip install -q -r requirements.txt
+!python -m data.download --images /content/rgb --masks /content/BW --output data/raw
+!python -m src.data --images data/raw/images --masks data/raw/masks
+!git diff --exit-code data/splits && echo "split unchanged"
+!pytest -q
+!time python -m src.pipeline --config configs/final.yaml --split test --final --no-log
+```
+
+The last command only reproduces the frozen test result (mean IoU 0.6307). `--no-log`
+leaves `experiments/log.csv` unchanged. It must finish in under 10 minutes; on the
+laptop above, the whole dev split (311 images) takes 116 s.
+
 ## Repository structure
 
 ```

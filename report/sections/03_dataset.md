@@ -31,9 +31,8 @@ clearly wider than the visible crack in places. The masks were not edited; these
 label noise that limits the IoU any method can reach.
 
 **Image analysis.** We measured all 311 development pairs at the 1/4 working scale
-with the shared loader. The images are oriented grayscale `uint8` in [0, 255] and masks
-are aligned binary `uint8` in {0, 1}; the usual working size is 1008 × 756. The median
-crack covers 1.16 % of an image (range 0.39--8.68 %). Mask labels show that the
+with the shared loader (Section 4). The median
+crack covers 1.16 % of an image (range 0.39–8.68 %). Mask labels show that the
 background is brighter than the crack in every image: the median difference is 69.5
 gray levels and the median contrast-to-noise ratio (CNR) is 2.02. Thus a dark-pixel
 threshold is a valid control, but rare crack pixels must not be erased by aggressive
@@ -41,7 +40,8 @@ filters.
 
 Typical examples are closest to the median brightness, texture, coverage, CNR and
 blurred-illumination span. Difficult examples combine low CNR with unusually strong
-texture or illumination variation. Fig. 1 shows three of each without cherry-picking.
+texture or illumination variation. Fig. 1 shows the three of each that this rule picks
+(`report/make_image_analysis_figures.py`).
 Their overlapping crack/background histograms explain why intensity alone cannot
 separate every crack pixel from concrete texture.
 
@@ -51,7 +51,7 @@ pixels at 1/4 scale (`report/figures/03_histograms.png`).
 
 We estimate broad illumination by Gaussian blurring with sigma 20 at 1/4 scale, which
 matches sigma 80 at full resolution. The blurred-background span has median 76 gray
-levels (range 28--182), and 10 % of images exceed 1.5 times the median. Fig. 2 compares
+levels (range 28–182), and 10 % of images exceed 1.5 times the median. Fig. 2 compares
 the brightest and darkest examples with row and column profiles. This variation motivates
 Pipeline B's local threshold, while the global threshold 127 remains the baseline.
 

@@ -12,7 +12,8 @@ hides a wrong pairing.
 8 and enlarged the ground truth back the same way. At 1/4 the mask keeps a mean IoU of
 0.87 with the full-resolution mask (worst image 0.73); at 1/8 it falls to 0.75 (worst
 0.51), as thin cracks break up. The threshold-127 IoU does not drop with scale (0.4398
-at 1/1, 0.4521 at 1/4). 1/4 is therefore the smallest scale that keeps the cracks, with
+at 1/1, 0.4521 at 1/4; this study scores the enlarged mask at full resolution, while the
+baseline's 0.4493 below is scored at 1/4). 1/4 is therefore the smallest scale that keeps the cracks, with
 16 times fewer pixels than the original. Gray levels are kept at 256: thresholding at
 127 gives the same IoU at 256, 64, 16 and 4 levels, but 4 levels drop the PSNR to 16.6 dB
 and add false edges (Fig. 1).
@@ -60,5 +61,6 @@ points of that, so the error comes from the threshold, not the morphology. A fir
 run without EXIF orientation had scored 0.2629 and 0.0400; both runs are kept in
 `experiments/log.csv`.
 
-*Fig. 1.* One development image (011): source, ground truth, the four scales and the
-four gray-level counts (`report/figures/04_resolution_gray_levels.jpg`).
+*Fig. 1.* One development image (011): source, ground truth, the four scales with the IoU
+of the enlarged mask against the full-resolution mask, and the four gray-level counts
+with their PSNR (`report/figures/04_resolution_gray_levels.jpg`).
