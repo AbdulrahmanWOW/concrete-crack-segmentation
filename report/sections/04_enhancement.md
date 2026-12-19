@@ -7,7 +7,7 @@ thresholding; sharpening remains diagnostic because it can strengthen texture an
 
 **NumPy checks and borders.** `histogram_equalize_numpy` forms a 256-bin cumulative
 distribution lookup table and is `np.array_equal` to `cv2.equalizeHist`. For the 3 × 3
-hand example with histogram [3, 2, 2, 2], the CDF [3, 5, 7, 9] maps levels 0--3 to
+hand example with histogram [3, 2, 2, 2], the CDF [3, 5, 7, 9] maps levels 0–3 to
 [0, 85, 170, 255]. `laplacian_numpy` applies the 4-neighbour kernel
 [[0, 1, 0], [1, -4, 1], [0, 1, 0]] through shared `conv2d`; its maximum absolute
 difference from `cv2.Laplacian(..., CV_64F, ksize=1)` is 0. On the hand-worked impulse,
@@ -17,7 +17,7 @@ uses its replicate border. Tests record both examples and the library comparison
 
 **Parameters and smoothing study.** The 2nd and 98th percentiles avoid saturated pixels
 setting the contrast range. Gamma 0.7 provides a moderate shadow lift. The 3, 5 and 7
-pixel kernels test the trade-off between suppressing texture and retaining 2--5 pixel
+pixel kernels test the trade-off between suppressing texture and retaining 2–5 pixel
 cracks. With Pipeline A's fixed threshold 127, Gaussian 3 × 3 gives the best dev IoU
 (0.4617), narrowly ahead of mean 3 × 3 (0.4604); Gaussian 5 × 5 falls to 0.4559 and
 median 7 × 7 to 0.3540. We therefore use Gaussian 3 × 3 with sigma 0.8.

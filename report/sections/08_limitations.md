@@ -18,8 +18,7 @@
 - **One dataset, one scale.** All images come from buildings on one university campus and
   are processed at 1/4 scale, where area averaging leaves a crack one pixel wide at full
   resolution with about a quarter of its contrast.
-  The block size of 151 pixels is tied to this scale and these lighting conditions.
-- **Timing.** Times were measured on one laptop CPU and would differ on other machines.
+  The 151-pixel block size is tied to this scale; times are from one laptop CPU.
 
 **Ethical considerations.** The dataset is published under CC BY 4.0 and is cited; it
 shows concrete surfaces only, with no people or personal data. The tool supports, and

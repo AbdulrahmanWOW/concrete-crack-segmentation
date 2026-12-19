@@ -2,7 +2,8 @@
 
 For every member it counts, from ``git``:
 
-- commits on the current branch (merge commits excluded);
+- commits on the current branch (merge commits excluded), and the commits of others that
+  name them as co-author (``Co-authored-by`` trailer);
 - lines of ``src/`` they last changed (``git blame``), and the files with most of them;
 - the NumPy implementations they wrote: functions whose name ends in ``_numpy`` plus the
   shared ``src/ops.py`` kernels, by the author of their ``def`` line;
@@ -39,6 +40,7 @@ MEMBERS = {
     "Rahma Hamdy": ("Morphology, measurement, failure analysis, demo",
                     r"rahma"),
 }
+CO_AUTHOR = re.compile(r"^Co-authored-by: ([^<]+)<", re.MULTILINE | re.IGNORECASE)
 NUMPY_DEF = re.compile(r"^def ([a-z0-9_]*_numpy)\(", re.MULTILINE)
 OPS_FUNCTIONS = ("correlate2d", "conv2d")
 
@@ -56,10 +58,21 @@ def _git(*args: str) -> str:
                           text=True, encoding="utf-8").stdout
 
 
-def commits() -> Counter:
-    """Non-merge commits per member."""
-    return Counter(member_of(name) for name in _git("log", "--no-merges",
-                                                    "--format=%an").splitlines())
+def commits() -> tuple[Counter, Counter]:
+    """Non-merge commits per member, and commits by others that name them as co-author."""
+    own, coauthored = Counter(), Counter()
+    log = _git("log", "--no-merges", "--format=%an%x1f%b%x1e")
+    for entry in log.split("\x1e"):
+        name, _, body = entry.lstrip("\n").partition("\x1f")  # \x1f counts as whitespace
+        if not name:
+            continue
+        author = member_of(name)
+        own[author] += 1
+        for co in CO_AUTHOR.findall(body):
+            member = member_of(co)
+            if member and member != author:
+                coauthored[member] += 1
+    return own, coauthored
 
 
 def blame(path: Path) -> list[str]:
@@ -98,7 +111,7 @@ def experiments() -> tuple[Counter, dict[str, list[str]]]:
 
 def table() -> str:
     """The contributions table in Markdown."""
-    n_commits = commits()
+    n_commits, n_coauthored = commits()
     lines, numpy = source_lines()
     runs, stages = experiments()
     rows = ["| Member | Work package | Commits | Main files in `src/` (lines) | "
@@ -109,7 +122,9 @@ def table() -> str:
                           for name, count in lines[member].most_common(3)) or "none"
         impl = ", ".join(f"`{name}`" for name in numpy[member]) or "**none**"
         studies = ", ".join(f"`{s}`" for s in stages.get(member, [])) or "**none**"
-        rows.append(f"| {member} | {package} | {n_commits[member]} | {files} | {impl} | "
+        count = f"{n_commits[member]}" + (f" + {n_coauthored[member]} co-authored"
+                                          if n_coauthored[member] else "")
+        rows.append(f"| {member} | {package} | {count} | {files} | {impl} | "
                     f"{runs[member]}: {studies} |")
     return "\n".join(rows) + "\n"
 

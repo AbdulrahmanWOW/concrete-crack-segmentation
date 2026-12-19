@@ -2,7 +2,7 @@
 
 - ``06_test_iou_scatter.png``: per-image test IoU of the final pipeline against the trivial
   baseline, read from ``experiments/results/pipelines/*_test_per_image.csv``.
-- ``06_test_examples.png``: the best, median and worst test image, with the ground truth and
+- ``06_test_examples.jpg``: the best, median and worst test image, with the ground truth and
   the final mask coloured by error type. The frozen ``configs/final.yaml`` is re-run on
   these three images only to draw them; the script checks that each IoU equals the
   committed test result, so the figure shows exactly the evaluated output.

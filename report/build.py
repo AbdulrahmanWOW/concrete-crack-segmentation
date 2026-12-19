@@ -9,6 +9,7 @@ This script
    section's text is rewritten to the report-wide number;
 3. replaces ``<!-- include: file.md -->`` with that section file (generated tables);
 4. puts the image named in a figure caption (```report/figures/<file>```) above it;
+   ``{wide}`` in a caption spans both columns, ``{small}`` shrinks the image;
 5. converts the result to two-column HTML (``report/build/report.html``) and prints it to
    ``report/report.pdf`` with headless Chrome or Edge.
 
@@ -105,7 +106,8 @@ def embed_figures(text: str) -> str:
         match = FIGURE_PATH.search(block) if block.lstrip().startswith("*Fig.") else None
         if match and (ROOT / match.group(1)).is_file():
             wide = " wide" if "{wide}" in block else ""
-            block = block.replace("{wide}", "")
+            wide += " small" if "{small}" in block else ""
+            block = block.replace("{wide}", "").replace("{small}", "")
             image = _data_uri(ROOT / match.group(1))
             caption = mistune.html(block.strip()).strip()
             out.append(f'<figure class="fig{wide}"><img src="{image}">'

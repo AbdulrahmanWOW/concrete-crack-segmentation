@@ -1,20 +1,19 @@
 # 8 Team contributions (Abdulrahman; table generated)
 
-Table 1 is generated from the repository by `python report/contributions.py`: commits
-(merge commits excluded) and the lines of `src/` each member last changed come from
-`git`, the NumPy implementations are the from-scratch operators whose definition each
-member wrote, and the runs are the experiment runs each member logged in
-`experiments/log.csv`. Every change went through a pull request reviewed by another
-member, and every operator implemented in NumPy is tested against OpenCV or scikit-image.
+Table 1 is generated from the repository (`python report/contributions.py`): commits
+(no merges; co-authored commits counted separately) and lines of `src/` from `git`, the
+from-scratch NumPy operators each member defined (each tested against OpenCV, SciPy or
+scikit-image), and the runs each logged in `experiments/log.csv`. Pull requests passed
+CI and were reviewed by another member, except some of the tech lead's, merged by the
+admin after CI. Hazem Oraby finished Fatma Fathy's restoration section (#56) and wrote
+the code and text of Rahma Hamdy's demo and sections (#52, #53), with each as co-author.
 
 *Table 1.* {wide} Contributions by member, generated from git and `experiments/log.csv`.
 
 <!-- include: 09_contributions_table.md -->
 
-**Use of AI tools.** AI coding assistants were used as allowed by the course rules: to
-write and review code and pull requests, to explain library functions and error messages, to
-suggest test cases, and to help draft and edit the text of this report and of the
-repository documentation. Every method, parameter and number was chosen and checked by
-the team on the development split, every number in this report is reproducible from the
-committed code and `experiments/log.csv`, and every member can explain the code in their
-work package.
+**Use of AI tools.** AI coding assistants (Claude and Codex) were used, as the course
+rules allow, to write and review code, explain library functions and errors, suggest
+tests, and draft and edit this report and the documentation. Every method, parameter
+and number was chosen and checked by the team on the development split, and every number
+here is reproducible from the committed code and `experiments/log.csv`.

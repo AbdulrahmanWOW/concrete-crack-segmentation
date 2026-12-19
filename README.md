@@ -469,6 +469,18 @@ python -m src.run_pipeline --benchmark              # time every dev image from 
 python -m app.app                                   # Gradio demo, then open the local URL
 ```
 
+Report and slides (`report/report.pdf`, `report/slides.pdf`). The build needs `mistune`
+(`pip install mistune`, not in `requirements.txt`) and Chrome or Edge to print the PDF:
+
+```bash
+python report/make_figures.py                       # test-set figures (re-checks 3 images)
+python -m report.make_image_analysis_figures        # dataset and enhancement figures (dev)
+python -m report.make_frequency_figure              # spectra and ringing figure (dev)
+python report/contributions.py                      # contributions table from git + log
+python report/build.py                              # report/sections/*.md -> report.pdf
+python report/build_slides.py                       # report/slides/*.md -> slides.pdf
+```
+
 ### Reproducibility check (#54)
 
 Checked on 19 Dec 2026, on a fresh clone of `main` (7703679) with a fresh venv and the
