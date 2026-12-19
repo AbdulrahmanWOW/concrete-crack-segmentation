@@ -11,7 +11,10 @@ of every step.
 **Demo.** `python -m app.app` starts a Gradio page that shows, for an uploaded photo, the
 overlay, every stage, the measurements, the decision and the timing. Its examples are the
 failure case 328, the best development image 530, and two unseen photos from Wikimedia
-Commons (public domain and CC0; Fig. 4).
+Commons (public domain and CC0; Fig. 4). A public copy runs in the browser on Hugging Face Spaces
+(HazemOraby/concrete-crack-segmentation). It loads the same
+`src/run_pipeline.py` and `configs/final.yaml` from tag v1.0 with Pyodide, and gives the
+same masks and measurements as the local run (530: 2.034 %; 328: 0.026 %).
 
 **Timing.** On all 311 development images read from their files (laptop CPU, Intel
 i7-7820HQ), a run takes 0.335 s on average. Loading and resizing the 12-megapixel JPEG
