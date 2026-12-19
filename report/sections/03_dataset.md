@@ -31,7 +31,7 @@ clearly wider than the visible crack in places. The masks were not edited; these
 label noise that limits the IoU any method can reach.
 
 **Image analysis.** We measured all 311 development pairs at the 1/4 working scale
-with the shared loader (Section 4). The median
+with the shared loader (Section 3.1). The median
 crack covers 1.16 % of an image (range 0.39–8.68 %). Mask labels show that the
 background is brighter than the crack in every image: the median difference is 69.5
 gray levels and the median contrast-to-noise ratio (CNR) is 2.02. Thus a dark-pixel

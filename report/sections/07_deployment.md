@@ -25,5 +25,5 @@ not a crack from other dark lines, so it needs close-ups of plain concrete like 
 dataset's.
 
 *Fig. 4.* Demo results: two unseen photos (exposed-aggregate concrete, block wall), the
-failure case 328 and the best development image 530 (IoU 0.9355), with the crack mask
+failure case 328 and the best development image 530 (IoU 0.935), with the crack mask
 in red and the bounding boxes in yellow (`report/figures/07_demo_examples.jpg`).

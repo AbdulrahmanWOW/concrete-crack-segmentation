@@ -21,7 +21,8 @@ are listed in `examples/SOURCES.md`.
 
 1. Start the demo with `python -m app.app` and open the local URL.
 2. Pick `dev_530_best.jpg`. The crack is found as one component (area 2.03 %,
-   decision "inspect"; IoU 0.9355 against its mask). Scroll through the stage gallery:
+   decision "inspect"; IoU 0.9355 against its mask; 0.9351
+   in the evaluation, from the original photo). Scroll through the stage gallery:
    the mean and Gaussian filters smooth the texture, the adaptive threshold keeps the dark
    crack, and closing with small-object removal cleans the speckle.
 3. Pick `test_328_failure.jpg`, the failure case from #49. The hairline crack is only a

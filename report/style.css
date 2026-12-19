@@ -9,6 +9,8 @@ header .affiliation { font-size: 9pt; font-style: italic; margin: 0; }
 main { column-count: 2; column-gap: 0.25in; text-align: justify; hyphens: auto; }
 p { margin: 0 0 5pt; text-indent: 0; }
 h2, h3 { break-after: avoid; }
+/* keep a caption or lead-in line with the table or list after it */
+p:has(+ table), p:has(+ ul), p:has(+ ol) { break-after: avoid; }
 h2 { font-size: 10pt; font-weight: normal; font-variant: small-caps; text-align: center;
      margin: 10pt 0 5pt; letter-spacing: 0.3pt; }
 h3 { font-size: 10pt; font-weight: normal; font-style: italic; margin: 8pt 0 3pt; }
@@ -31,6 +33,7 @@ figure img { max-width: 100%; }
 figure.wide, div.wide { column-span: all; }
 div.wide { margin: 0.5em 0; }
 figure.wide img { max-width: 85%; }
-figcaption { font-size: 8pt; text-align: justify; margin-top: 2pt; }
+figure.small img { max-width: 72%; }
+figcaption { font-size: 8pt; text-align: left; margin-top: 2pt; }
 figcaption p { margin: 0; }
 .missing { background: #ffe9a8; border: 1pt dashed #b07d00; padding: 4pt; font-size: 9pt; }

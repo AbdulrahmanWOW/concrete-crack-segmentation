@@ -21,7 +21,7 @@ setting on the development split did not overfit it. Otsu's threshold [5] fails 
 development split: the gray-level histogram of a concrete photograph separates light from
 dark concrete, not crack from background.
 
-*Fig. 1.* Per-image test IoU of the final pipeline against the trivial threshold. Points
+*Fig. 1.* {small} Per-image test IoU of the final pipeline against the trivial threshold. Points
 above the diagonal are images the final pipeline improves (129 of 134)
 (`report/figures/06_test_iou_scatter.png`).
 
@@ -32,7 +32,7 @@ branches and the widest parts of the annotation are missed. On the worst image (
 crack is a hairline only a few gray levels darker than the concrete: the threshold keeps
 short pieces of it and the 32-pixel filter removes most of those.
 
-*Fig. 2.* Best (290), median (517) and worst (328) test image: input, ground truth and the
+*Fig. 2.* {small} Best (290), median (517) and worst (328) test image: input, ground truth and the
 final mask; green marks correct crack pixels, red false crack pixels and blue missed crack
 pixels (`report/figures/06_test_examples.jpg`).
 

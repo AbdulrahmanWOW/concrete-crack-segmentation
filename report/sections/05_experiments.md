@@ -1,12 +1,10 @@
 # 4 Experiments: tuning and ablations (Abdulrahman)
 
-**Protocol.** Every experiment in this section uses all 311 development images at 1/4
-scale; the test split was not read until Section 5. Each run appends one row per setting
-to `experiments/log.csv` (date, author, stage, method, parameters, mean and standard
-deviation of IoU and Dice, time per image) with a run identifier, and saves the score of
-every image, so a comparison between two settings is paired image by image. A difference
-is reported with its standard error over images and with the number of images it
-improves and worsens, because a mean gain can hide large losses on single images.
+**Protocol.** Every experiment uses all 311 development images at 1/4 scale; the test
+split was not read until Section 5. Each run is logged in `experiments/log.csv` (author,
+stage, method, parameters, IoU, Dice, time) and saves every image's score, so two
+settings are compared image by image: a difference is reported with its standard error
+and the number of images it improves and worsens.
 
 **Tuning coverage.** Every factor the specification asks to tune was varied one at a
 time from a fixed reference: smoothing kernel size (3, 5, 7 for the mean, Gaussian and
@@ -48,12 +46,10 @@ the mean filter, and `configs/final.yaml` was frozen.
 
 **Noise robustness.** Gaussian, Poisson and speckle noise (std 5, 15 and 25 gray levels)
 and salt-and-pepper noise (1, 5 and 10 % of the pixels) were added to every development
-image with three seeds; the three seed means differ by at most 0.0008 IoU. The final
-pipeline is the most accurate of B, C and final in 10 of the 12 conditions and loses at
-most 0.027 IoU under the heavy Gaussian, Poisson and speckle noise. It loses to C under
-5 % and 10 % salt-and-pepper (0.522 against 0.598 at 10 %): the mean spreads each
-impulse over its neighbours instead of rejecting it, and the local threshold marks the
-dark smears as crack (false-crack area 0.13 → 0.40 % of the pixels on 30 images). The
-photographs themselves are almost noise-free (median flat-patch noise σ̂ = 1.16 gray
-levels, measured in notebook 01), so the mean filter was kept, and C is the configuration for input
-with impulse noise.
+image with three seeds (seed means within 0.0008 IoU). The final pipeline is the most
+accurate of B, C and final in 10 of the 12 conditions and loses at most 0.027 IoU under
+heavy Gaussian, Poisson and speckle noise. Under 5 % and 10 % salt-and-pepper it loses
+to C (0.522 against 0.598 at 10 %): the mean spreads each impulse instead of rejecting
+it, and the threshold marks the dark smears as crack. The photographs are almost
+noise-free (σ̂ = 1.16 gray levels, Section 3.3), so the mean filter was kept; C is the
+configuration for input with impulse noise.
