@@ -8,6 +8,11 @@ A classical (no machine learning) image-processing pipeline that finds cracks in
 concrete surfaces, outputs a crack mask, measures the cracked area and decides whether the
 surface needs inspection.
 
+**Live demo:** [huggingface.co/spaces/HazemOraby/concrete-crack-segmentation](https://huggingface.co/spaces/HazemOraby/concrete-crack-segmentation).
+It runs this repository's `src/run_pipeline.py` and `configs/final.yaml` from tag `v1.0`
+inside the browser (Pyodide), so a photo never leaves the visitor's device. The first load
+takes about 30 s. The local demo is `python -m app.app`.
+
 ## Problem statement
 
 **User:** a building inspection engineer who photographs concrete walls, columns and slabs
