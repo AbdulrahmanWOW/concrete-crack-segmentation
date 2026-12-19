@@ -2728,3 +2728,9 @@ cb7ba4e431d4,2026-12-19T13:52:31+00:00,HazemOraby,final,run_pipeline,load -> sta
 cb7ba4e431d4,2026-12-19T13:52:31+00:00,HazemOraby,final,run_pipeline,load -> stages -> measure,"{'config': 'final.yaml', 'images': 311}",42,0.3351708700981663,dev,time_3_refine_s,0.010134399678016036
 cb7ba4e431d4,2026-12-19T13:52:31+00:00,HazemOraby,final,run_pipeline,load -> stages -> measure,"{'config': 'final.yaml', 'images': 311}",42,0.3351708700981663,dev,time_measure_s,0.005678941479339768
 cb7ba4e431d4,2026-12-19T13:52:31+00:00,HazemOraby,final,run_pipeline,load -> stages -> measure,"{'config': 'final.yaml', 'images': 311}",42,0.3351708700981663,dev,time_total_s,0.3351708700981663
+a267294a73f6,2026-12-19T13:41:28+00:00,HazemOraby,final,compression,rle_leb128,{'mask_source': 'final_pipeline_pred'},42,0.4333231331189305,dev,overall_ratio_vs_uint8,308.6969715771006
+a267294a73f6,2026-12-19T13:41:28+00:00,HazemOraby,final,compression,rle_leb128,{'mask_source': 'final_pipeline_pred'},42,0.4333231331189305,dev,overall_ratio_vs_1bit,38.58712144713758
+a267294a73f6,2026-12-19T13:41:28+00:00,HazemOraby,final,compression,rle_leb128,{'mask_source': 'final_pipeline_pred'},42,0.4333231331189305,dev,mean_rle_bytes,2435.765273311897
+afca8d21e5f4,2026-12-19T13:41:28+00:00,HazemOraby,final,compression,rle_leb128,{'mask_source': 'ground_truth'},42,0.4333231331189305,dev,overall_ratio_vs_uint8,296.5698827772768
+afca8d21e5f4,2026-12-19T13:41:28+00:00,HazemOraby,final,compression,rle_leb128,{'mask_source': 'ground_truth'},42,0.4333231331189305,dev,overall_ratio_vs_1bit,37.0712353471596
+afca8d21e5f4,2026-12-19T13:41:28+00:00,HazemOraby,final,compression,rle_leb128,{'mask_source': 'ground_truth'},42,0.4333231331189305,dev,mean_rle_bytes,2535.3665594855306
