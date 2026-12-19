@@ -22,3 +22,6 @@ Thumbs.db
 
 # Local docs (course spec etc.)
 docs/
+
+# Report build output (HTML intermediate)
+report/build/
