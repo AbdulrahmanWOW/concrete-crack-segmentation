@@ -13,6 +13,9 @@ It runs this repository's `src/run_pipeline.py` and `configs/final.yaml` from ta
 inside the browser (Pyodide), so a photo never leaves the visitor's device. The first load
 takes about 30 s. The local demo is `python -m app.app`.
 
+**Demo video:** [crackscan_demo.mp4](https://huggingface.co/spaces/HazemOraby/concrete-crack-segmentation/blob/main/crackscan_demo.mp4),
+a recorded run of the demo.
+
 ## Problem statement
 
 **User:** a building inspection engineer who photographs concrete walls, columns and slabs
