@@ -4,9 +4,12 @@ For every member it counts, from ``git``:
 
 - commits on the current branch (merge commits excluded), and the commits of others that
   name them as co-author (``Co-authored-by`` trailer);
-- lines of ``src/`` they last changed (``git blame``), and the files with most of them;
+- lines of ``src/`` they last changed (``git blame -C -C -M``, which follows lines that
+  were moved or copied between files, so moving a file does not take its authorship),
+  and the files with most of them;
 - the NumPy implementations they wrote: functions whose name ends in ``_numpy`` plus the
-  shared ``src/ops.py`` kernels, by the author of their ``def`` line;
+  from-scratch versions of OpenCV operations named in ``FROM_SCRATCH`` (each tested
+  against OpenCV), by the author of their ``def`` line;
 
 and, from ``experiments/log.csv``, the runs they logged and the studies (``stage``).
 Writes ``report/sections/09_contributions_table.md``; the text around it is written by
@@ -42,7 +45,11 @@ MEMBERS = {
 }
 CO_AUTHOR = re.compile(r"^Co-authored-by: ([^<]+)<", re.MULTILINE | re.IGNORECASE)
 NUMPY_DEF = re.compile(r"^def ([a-z0-9_]*_numpy)\(", re.MULTILINE)
-OPS_FUNCTIONS = ("correlate2d", "conv2d")
+# From-scratch NumPy versions of OpenCV operations whose names do not end in ``_numpy``.
+FROM_SCRATCH = {
+    "ops.py": ("correlate2d", "conv2d"),          # cv2.filter2D
+    "data.py": ("bgr_to_gray", "area_downscale"),  # cv2.cvtColor, cv2.resize(INTER_AREA)
+}
 
 
 def member_of(name: str) -> str | None:
@@ -77,7 +84,7 @@ def commits() -> tuple[Counter, Counter]:
 
 def blame(path: Path) -> list[str]:
     """Author of every line of ``path``."""
-    out = _git("blame", "--line-porcelain", str(path.relative_to(ROOT)))
+    out = _git("blame", "-C", "-C", "-M", "--line-porcelain", str(path.relative_to(ROOT)))
     return [line[7:] for line in out.splitlines() if line.startswith("author ")]
 
 
@@ -91,8 +98,8 @@ def source_lines() -> tuple[dict[str, Counter], dict[str, list[str]]]:
             lines[member_of(author)][path.name] += 1
         text = path.read_text(encoding="utf-8")
         names = NUMPY_DEF.findall(text)
-        if path.name == "ops.py":
-            names += [n for n in OPS_FUNCTIONS if re.search(rf"^def {n}\(", text, re.M)]
+        names += [n for n in FROM_SCRATCH.get(path.name, ())
+                  if re.search(rf"^def {n}\(", text, re.M)]
         for name in names:
             line = text[: re.search(rf"^def {name}\(", text, re.M).start()].count("\n")
             numpy[member_of(authors[line])].append(name)
