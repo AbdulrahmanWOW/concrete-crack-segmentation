@@ -6,8 +6,8 @@
 
 - **10 classical methods tested on 311 dev pairs** (1/4 scale), including from-scratch
   NumPy **Sobel** (`max |diff| <= 2e-4` vs OpenCV) and **Otsu** (`np.array_equal`)
-- **Why global & Otsu fail:** cracks cover only **~1.2% of pixels** with **0.367**
-  crack/background histogram overlap → Otsu splits concrete shadows (**45.2% area**,
+- **Why global & Otsu fail:** cracks cover a median **1.16% of pixels** (0.87–4.61%,
+  20-image audit) with **0.367** crack/background histogram overlap → Otsu splits concrete shadows (**45.2% area**,
   **IoU 0.064**); Global 127 reaches **0.451** with high spread (`std 0.198`)
 - **In-pipeline threshold winner (fixed Pipeline B prep):** **Adaptive mean (151, C = 30)**
   reaches **IoU 0.579 / Dice 0.725** (beats Adaptive Gaussian **0.568**, 34 ms faster)
@@ -29,7 +29,7 @@
   reflected Sobel magnitude and Otsu thresholding, both verified against OpenCV in unit
   tests—strictly on the 311 development images.
 - **0:22–0:50 — Threshold ablation (Global vs Otsu vs Adaptive):** Our ground-truth audit
-  showed why single-cutoff methods fail: cracks occupy just 1.2 percent of an image while
+  showed why single-cutoff methods fail: cracks cover a median of just 1.16 percent of an image while
   uneven lighting creates a 37 percent histogram overlap with dark concrete. Inside
   Pipeline B, Otsu splits bright versus shaded concrete, marking 45 percent of the photo
   and scoring 0.064 IoU, while Global 127 stalls at 0.451. Switching to a 151-pixel local
